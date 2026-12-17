@@ -13,9 +13,13 @@
   AIR (acciones/bucles repetidos o identificadores negativos no admitidos).
   Estas cifras no son una certificación de fallos en combate: pueden incluir
   recursos compartidos, convenciones específicas del origen o duplicidades.
-- Pendiente: decodificador de imágenes v1/v2, generación de atlas WebP HD/móvil,
-  adaptación visual y de colisiones al motor, mapeo semántico de acciones propias,
-  estados de transformación, pruebas de juego y de determinismo en línea.
+- Implementado y probado con recursos sintéticos: decodificación PCX indexado
+  SFF v1 (incluida paleta compartida y enlaces), PNG SFF v2 (10/11/12),
+  atlas WebP HD/móvil, recorte transparente preservando ancla, deduplicación,
+  volteos H/V y metadatos intermedios de animaciones. 14 pruebas adicionales.
+- Pendiente: otros códecs SFF v2 y mezcla/transformaciones AIR extendidas,
+  adaptación real de colisiones y tiempos al motor, registro de personajes con
+  material propio, estados de transformación, pruebas de combate y online.
 - No se han incorporado personajes, sprites, sonidos ni movimientos al motor.
   No se modifica index.html, la versión 2.5D ni main. Los paquetes externos sin
   licencias verificadas permanecen fuera del repositorio.
@@ -53,3 +57,46 @@ Los efectos y las mecánicas requieren una implementación propia.
 No publicar ni bitacorar recursos de terceros sin permisos. Los archivos de
 prueba del código son sintéticos y se generan temporalmente. El auditor no
 es un antivirus ni un intérprete del juego fuente.
+
+## Conversión gráfica de recursos propios/autorizados
+
+El conversor offline requiere Pillow 10+ con WebP (probado con 13.0.0). No
+añade dependencias al juego web ni altera su código. Primero auditar el
+material y después elegir explícitamente las acciones originales que se desean
+convertir. El mapa se crea como JSON, por ejemplo para un SFF/AIR sintético:
+
+```json
+{"idle":0,"walk_fwd":20,"punch_light":200}
+```
+
+Los números son ejemplos de identificación, no un mapeo universal. La escala
+también requiere la revisión del tamaño real de los sprites. Ejecutar:
+
+```sh
+python3 importaciones/convertir_atlas.py --sff original.sff --air original.air \
+  --mapa mapa.json --escala 1.0 --salida resultado_original --recursos-propios
+python3 -m unittest discover -s importaciones -p 'test_*.py' -v
+```
+
+La carpeta nueva incluye `atlas/poses_NNN.webp`, `atlas_h/poses_NNN.webp`,
+`tabla.json` con el formato de filas que lee HDSPEC, `animaciones.json` con
+duraciones originales (incluidos 0 y -1), bucles y cajas AIR, y `resumen.json`.
+Los rectángulos del atlas son pares para que el escalado HQ=.5 del motor
+tenga coordenadas enteras. Se recorta solo transparencia; no se reescala
+la imagen HD ni se añaden poses. Los efectos se pueden mapear por separado
+si los recursos originales están separados. La versión móvil reduce a la
+mitad mediante filtro BOX; queda pendiente validar su aspecto en el juego.
+
+Limitaciones explícitas: el conversor acepta archivos SFF/AIR locales separados,
+no descodifica todos los códecs SFF, no interpreta CNS/CMD ni genera lógica
+de combate. En SFF v1 admite PCX indexado de 8 bits; en SFF v2 PNG indexado
+o verdadero color con los códigos 10/11/12. La paleta SFF se interpreta con
+índice cero transparente, los demás índices conservan alfa declarado en v2;
+no cubre variantes de paleta externas ACT. El valor de ancla resultante
+supone desplazamiento AIR después del volteo. La presencia de mezcla o
+transformaciones extendidas en las acciones seleccionadas detiene la
+conversión: no se afirma equivalencia visual en esos casos. Los datos
+de colisión y tiempo del archivo intermedio no se aplican automáticamente
+a HATK, VAR214 ni al motor. No se generan retratos ni se modifica el roster.
+Las pruebas se realizaron exclusivamente con figuras geométricas sintéticas;
+no se convirtieron los paquetes de terceros auditados anteriormente.
