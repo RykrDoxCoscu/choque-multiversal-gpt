@@ -2,7 +2,7 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 const src=fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
 const handlers={},stub=new Proxy(function(){},{get:(o,k)=>k===Symbol.iterator?function*(){}:k===Symbol.toPrimitive?()=>0:k in o?o[k]:stub,apply:()=>stub,construct:()=>stub});
 let ctx={window:null,document:stub,Image:stub,performance,console,navigator:stub,location:stub,matchMedia:stub,requestAnimationFrame:stub,setInterval:stub,setTimeout:stub,addEventListener:(n,f)=>handlers[n]=f};ctx.window=ctx;
-vm.runInNewContext(src.replace('window.__cm={','window.__cm={vista2D,impactFX,update,R,applyHit,comboScale,upRush,meleeBox,hurtBox,melee,startSp,drawTrainingBoxes,'),ctx);
+vm.runInNewContext(src.replace('window.__cm={','window.__cm={decIn,sampleLocal,ARTES,ESTILO,cuadroArte,cuadroMedio,HD,vista2D,impactFX,update,R,applyHit,comboScale,upRush,meleeBox,hurtBox,melee,startSp,drawTrainingBoxes,'),ctx);
 const c=ctx.__cm;
 // node test.cjs --balance 128 0  (semillas por cruce y desplazamiento inicial)
 // La semilla se fija exclusivamente en el entorno de pruebas.
@@ -465,3 +465,46 @@ if(process.argv[2]==='--equipos')
  if(mathAnterior)ctx.Math=mathAnterior;else delete ctx.Math;
  console.log(partidas,'combates completos 3 contra 3 OK');
 }
+function arcoPrueba(side,index,key){
+ const abajo=side?'ArrowDown':'KeyS',dir=side?(index?'ArrowRight':'ArrowLeft'):(index?'KeyA':'KeyD');
+ paso(abajo);paso(abajo,dir);paso(dir,key);avanzar(2)
+}
+for(let i=0;i<6;i++){
+ for(let side=0;side<2;side++)for(let j=0;j<2;j++)for(let n=0;n<3;n++){
+  const par=pelea('2p',i),f=par[side],o=par[1-side];par[0].x=680;par[1].x=751;
+  const hp=o.hp;
+  arcoPrueba(side,j,(side?['KeyJ','KeyB','KeyK']:['KeyF','KeyC','KeyG'])[n]);
+  const a=f.atk,label=[i,side,j,n].join('/');
+  assert.equal(a?.arte?.fx,c.ARTES[f.d.id][j].fx,label);
+  assert.equal(a.arte.btn,['L','M','HP'][n]);
+  avanzar(40);assert.ok(o.hp<hp,label);
+ }
+ const [f,o]=pelea('2p',i);f.x=680;o.x=751;
+ paso('KeyC');avanzar(f.atk.su);assert.ok(f.atk.confirmed);paso('KeyC');
+ for(let k=0;k<16&&f.atk?.k==='M';k++)paso();
+ assert.equal(f.atk?.k,'MM',f.d.id);
+ const fin=f.atk;avanzar(12);assert.ok(fin.confirmed,f.d.id);
+ if(fin.cross)assert.ok(f.x>o.x);
+ if(fin.lift)assert.ok(!f.ground);
+ if(fin.frz)assert.ok(o.frz>0);
+}
+console.log('72 comandos desde ambos lados y seis remates propios OK')
+for(let id=0;id<c.R.length;id++){
+ const [a,b]=pelea('2p',id);a.x=680;b.x=756;
+ function golpe(n,...teclas){
+  paso(...teclas);
+  for(let i=0;i<25&&c.G.T[0].combo<n;i++)paso();
+  assert.equal(c.G.T[0].combo,n,a.d.id+' '+teclas);avanzar(c.G.stop)
+ }
+ golpe(1,'KeyG');paso('KeyW');golpe(2,'KeyF');golpe(3,'KeyC');
+ golpe(4,'KeyS','KeyG');assert.equal(a.atk.k,'j2H');paso('KeyW');assert.equal(c.G.T[0].jcU,1);
+ const [f,o]=pelea('2p',id);f.x=680;o.x=756;
+ golpe(1,'KeyF');golpe(2,'KeyC');arcoPrueba(0,0,'KeyG');assert.equal(f.atk?.k,'Q');
+ const q=f.atk;avanzar(35);assert.ok(q.confirmed);
+ if(q.second)assert.equal(c.G.T[0].lc,4);
+}
+{
+ const [f]=pelea();paso('KeyS');paso('KeyS','KeyD');avanzar(20);paso('KeyD','KeyG');avanzar(2);assert.equal(f.atk.k,'6H');
+ paso('KeyC');assert.ok(c.decIn(c.sampleLocal()).m)
+}
+console.log('Extensiones jM → j2H → salto, L → M → 236 HP, caducidad y codificación de M OK')
