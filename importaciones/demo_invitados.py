@@ -111,4 +111,5 @@ function cuadroInvitado(f){
 for(const id in HDSPEC){const sp=""",1)
 s=s.replace("function hdFrame(f){","function hdFrame(f){if(invitados[f.d.id])return cuadroInvitado(f);").replace("function hdAssist(a){","function hdAssist(a){if(invitados[a.f.d.id])return at(ga(HD[a.f.d.id],a.t<12?100:1000)||[null],a.t<12?a.t/12:(a.t-12)/24);")
 s=s.replace("const PORTIMG={","const PORTIMG={jago:'sprites/jago/select.webp',fulgore:'sprites/fulgore/select.webp',").replace('6 de 10 luchadores','8 luchadores · Jago y Fulgore').replace("NETV='cm-net-12'","NETV='cm-net-ki8-v1'").replace('a.arte===undefined?200:','')
+s=s.replace("const tintas={kaen:","const tintas={jago:'#70ffbc',fulgore:'#50ebff',kaen:").replace("c=tintas[id],r=","c=tintas[id]??'#ffcf3a',r=")
 open('demo-invitados.html','w').write(s)
