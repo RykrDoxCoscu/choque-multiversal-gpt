@@ -170,6 +170,9 @@ ul{padding-left:1.1em;margin:0}li{margin:0 0 8px}
         <tr><td>Súper (1 barra)</td><td><kbd>T</kbd></td><td><kbd>I</kbd></td></tr>
         <tr><td>Súper nivel 3 (3 barras)</td><td>Abajo + <kbd>T</kbd></td><td>Abajo + <kbd>I</kbd></td></tr>
         <tr><td>Dash terrestre o aéreo (puedes anticiparlo hasta 4 cuadros)</td><td><kbd>V</kbd></td><td><kbd>M</kbd></td></tr>
+        <tr><td>Recuperación aérea</td><td colspan="2">Al terminar el aturdimiento, mantén izquierda o derecha para salir hacia ese lado. Arriba da más altura y abajo acelera el descenso.</td></tr>
+        <tr><td>Levantamiento</td><td colspan="2">Mantén abajo para retrasarlo hasta 10 cuadros. Al iniciar la incorporación, izquierda o derecha desplazan al luchador hacia ese lado.</td></tr>
+        <tr><td>Caída rápida</td><td colspan="2">Mientras desciendes libremente, pulsa abajo sin atacar ni bloquear.</td></tr>
         <tr><td>Doble salto: vuelve a saltar en el aire</td><td colspan="2">Arriba otra vez en el aire</td></tr>
         <tr><td>Súper salto: más alto y más lejos</td><td colspan="2">Abajo y enseguida arriba</td></tr>
         <tr><td>Combo automático: ligero ×3 lanza al rival, ligero otra vez salta tras él y sigue en el aire</td><td colspan="2">Repite el golpe ligero</td></tr>
@@ -640,7 +643,9 @@ function control(T){
  if(f.ground&&inp.down)T.dnF=G.fc;
  if(f.crouch||(f.blocking&&f.ground)){f.vx=0;return}
  if(f.ground){f.vx=dir*f.d.spd*(fwd?1:.72);if(inp.up){const sj=G.fc-(T.dnF??-99)<=10;f.vy=-f.d.jmp*(sj?1.3:1);f.ground=false;f.vx=dir*f.d.spd*(sj?1.3:1.15);f.dj=sj?0:1;T.dnF=-99;if(sj){burst(f.x,f.y-6,'rgba(255,255,255,.85)',12,4);pop('¡Súper salto!',f.x,f.y-200,'#9fe8ff',16)}snd('jump')}}
- else{if(pr.up&&f.dj>0&&f.vy>-9){f.dj=0;f.vy=-f.d.jmp*.85;f.vx=dir*f.d.spd*1.1;f.fl=0;burst(f.x,f.y-20,'rgba(255,255,255,.8)',8,3);snd('jump')}if(dir)f.vx+=(dir*f.d.spd*1.15-f.vx)*.06;if(f.d.float&&inp.up&&f.vy>-1&&(f.fl||0)<50){f.vy=Math.min(f.vy,.35);f.fl=(f.fl||0)+1}}
+ else{
+  if(pr.down&&!inp.up&&!back&&!T.buf&&!T.cb&&f.vy>=0)f.vy=Math.max(f.vy,10);
+  if(pr.up&&f.dj>0&&f.vy>-9){f.dj=0;f.vy=-f.d.jmp*.85;f.vx=dir*f.d.spd*1.1;f.fl=0;burst(f.x,f.y-20,'rgba(255,255,255,.8)',8,3);snd('jump')}if(dir)f.vx+=(dir*f.d.spd*1.15-f.vx)*.06;if(f.d.float&&inp.up&&f.vy>-1&&(f.fl||0)<50){f.vy=Math.min(f.vy,.35);f.fl=(f.fl||0)+1}}
 }
 
 /* ---------- física y golpes ---------- */
@@ -680,6 +685,25 @@ function melee(T,f,a){
  if(a.sd)a.t=Math.max(a.t,a.su+a.ac);
  if(r&&!f.ground&&!a.rise&&!a.sd)f.vy=Math.min(f.vy,-2.4);
 }
+// T.prev contiene la entrada del cuadro simulado, también para CPU y red.
+function recoveryDir(i){return Number(!!i.right)-Number(!!i.left)}
+function airRecovery(f,i){
+ f.launched=false;f.jug=0;f.wb=0;f.inv=20;
+ const dx=recoveryDir(i);
+ if(dx)f.vx=dx*5;
+ if(i.up&&!i.down)f.vy=Math.min(f.vy,-8);
+ else if(i.down&&!i.up)f.vy=5;
+ else f.vy=Math.min(f.vy,-4);
+ burst(f.x,f.y-70,'#ffffff',8,3);pop('¡Escape!',f.x,f.y-170,'#6ff6ff',22)
+}
+function wakeMovement(f,i){
+ // Esperar antes de los 16 cuadros de la animación de levantarse.
+ if(f.t===17&&i.down&&f.waited<10){
+  f.waited++;f.t++;f.inv++;f.vx=0;
+ }
+ if(f.t===16)f.vx=recoveryDir(i)*3;
+ if(f.t<=4)f.vx=0;
+}
 function phys(f,T){
  f.tm++;if(f.flash>0)f.flash--;if(f.spCD>0)f.spCD--;if(f.inv>0)f.inv--;if(f.bst>0)f.bst--;if(f.frz>0)f.frz--;
  if((G.rush&&(G.rush.f===f||G.rush.o===f))||(G.grab&&(G.grab.f===f||G.grab.o===f))){f.vx=0;f.vy=0;return}
@@ -706,16 +730,17 @@ function phys(f,T){
  if(f.st==='dash'){f.t--;if(!f.ground)f.vy=Math.min(f.vy,.5);if(f.t<=0)f.st='idle'}
  const sdOn=f.atk===a&&a&&a.sd&&a.t>=a.su&&a.t<a.su+a.ac;
  if(!f.ground&&f.st!=='dash'&&!sdOn)f.vy+=.62;
+ if(f.st==='down')wakeMovement(f,T.prev);
  f.x+=f.vx;f.y+=f.vy;
  if(f.wb&&(f.x<=30||f.x>=STW-30)){f.wb=0;f.vx=-f.vx*.3;f.vy=-9;f.stun=Math.max(f.stun,34);G.shake=10;burst(f.x,f.y-80,'#ffffff',14,6);pop('¡Rebote en el muro!',f.x,f.y-210,'#ffcf3a',18)}
  if(f.y>=GY){f.y=GY;if(!f.ground){f.ground=true;f.adash=1;f.dj=1;f.fl=0;f.vy=0;f.wb=0;
   if(f.st==='ko'){f.vx*=.3;f.t=0;G.shake=Math.max(G.shake,6)}
-  else if(f.launched){f.launched=false;f.jug=0;f.st='down';f.t=28;f.stun=0;f.inv=34;f.vx*=.3;burst(f.x,GY,'#c9b6e8',6,2)}
+  else if(f.launched){f.launched=false;f.jug=0;f.st='down';f.waited=0;f.t=28;f.stun=0;f.inv=34;f.vx*=.3;burst(f.x,GY,'#c9b6e8',6,2)}
   else if(f.st==='enter'){f.st='idle';burst(f.x,GY,'#ffcf3a',10,3)}
   else if(a&&a.sd){a.t=a.su+a.ac}}}
  if(f.y<40&&f.vy<0)f.vy=0;
  if(f.ground&&(f.stun>0||f.atk&&!f.atk.move||['ko','down','cast','hit'].includes(f.st)||f.bst>0))f.vx*=.8;
- if(f.stun>0){f.stun--;if(f.stun<=0&&f.st==='hit'){f.st='idle';if(!f.ground&&f.launched){f.launched=false;f.jug=0;f.wb=0;f.inv=20;f.vy=Math.min(f.vy,-4);burst(f.x,f.y-70,'#ffffff',8,3);pop('¡Escape!',f.x,f.y-170,'#6ff6ff',22)}}}
+ if(f.stun>0){f.stun--;if(f.stun<=0&&f.st==='hit'){f.st='idle';if(!f.ground&&f.launched)airRecovery(f,T.prev)}}
  if(f.st==='down'&&--f.t<=0)f.st='idle';
  if(f.st==='ko'&&f.ground)f.t++;
  f.x=Math.max(30,Math.min(STW-30,f.x));
@@ -758,7 +783,7 @@ function nextUp(T){const n=T.m.findIndex(m=>m.hp>0);if(n<0){if(!G.over)G.over={w
 function timeUp(){const sc=T=>T.m.reduce((s,m)=>s+m.hp/m.d.hp,0)/T.m.length,a=sc(G.T[0]),b=sc(G.T[1]);G.over={w:a===b?-1:a>b?0:1,t:0,why:'time'}}
 function trainReset(){G.stop=0;G.cine=null;for(const T of G.T){
  Object.assign(T,{gbU:0,wbU:0,jcU:0,sdU:0,combo:0,cd:0,lc:0,lcd:0,ct:0,buf:null,cb:null,ap:null,pt:{},prq:{},hold:{},ub:0,dashBuf:null,dnF:-99,tagCD:0});
- T.m.forEach((m,i)=>{clearDefense(m);m.hp=m.d.hp;m.red=0;m.asCD=0});const f=act(T);Object.assign(f,{x:STW/2+(T.side?80:-80),y:GY,chain:0,seq:'',jug:0,frz:0,adash:1,dj:1,vx:0,vy:0,st:'idle',atk:null,stun:0,bst:0,ground:true,launched:false,wb:0,inv:0,spCD:0,crouch:false,guard:false,blocking:false});T.sparkUsed=false;T.spark=0}G.T[0].meter=S.tr.meter?MAXM:G.T[0].meter;G.cam=(STW-W)/2;G.pr=[];G.as=[];G.bo=[];G.beam=G.rush=G.grab=null}
+ T.m.forEach((m,i)=>{clearDefense(m);m.hp=m.d.hp;m.red=0;m.asCD=0});const f=act(T);Object.assign(f,{x:STW/2+(T.side?80:-80),y:GY,waited:0,t:0,chain:0,seq:'',jug:0,frz:0,adash:1,dj:1,vx:0,vy:0,st:'idle',atk:null,stun:0,bst:0,ground:true,launched:false,wb:0,inv:0,spCD:0,crouch:false,guard:false,blocking:false});T.sparkUsed=false;T.spark=0}G.T[0].meter=S.tr.meter?MAXM:G.T[0].meter;G.cam=(STW-W)/2;G.pr=[];G.as=[];G.bo=[];G.beam=G.rush=G.grab=null}
 
 /* cámara: sigue el punto medio y no deja que los luchadores se separen más que la pantalla */
 function camera(a,b){const MX=W-70,d=b.x-a.x;if(Math.abs(d)>MX){const ex=Math.abs(d)-MX,s=Math.sign(d),oa=Math.sign(a.vx)===-s,ob=Math.sign(b.vx)===s;let ka=oa&&!ob?1:!oa&&ob?0:.5;a.x+=s*ex*ka;b.x-=s*ex*(1-ka);if(ka>0&&oa)a.vx*=.3;if(ka<1&&ob)b.vx*=.3}
@@ -1105,7 +1130,7 @@ function peerRoomApi(){
    onPeers(f,l){cb=f;lost=l;setTimeout(emit,0)},
    leave(){dead=true;try{peer.destroy()}catch(e){}return Promise.resolve()}}}}}
 const IN_CLAUDE=!!(window.claude&&typeof claude.use==='function');
-const NK=['left','right','up','down','l','h','s','su','a1','a2','dash','ta'],NETV='cm-net-8';
+const NK=['left','right','up','down','l','h','s','su','a1','a2','dash','ta'],NETV='cm-net-9';
 const NET={rm:null,room:null,code:'',side:0,me:'',opp:null,oppP:null,st:'off',gid:0,g:null,rtt:0,oppTs:0,lastEts:0,name:'',cur:[{},{}],uiKey:'',msg:'',busy:false,t0:0};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let RMP=null;
@@ -1151,7 +1176,7 @@ function netAuto(){const P=NET.oppP;if(!P||NET.st!=='rdy'||NET.g||P.v!==NETV)ret
 function startNet(gid,D,t0,a0,t1,a1){NET.gid=gid;NET.st='play';NET.msg='';
  const N={gid,D,sf:0,lf:D,rf:D-1,rack:D-1,loc:{},rem:{},ck:{},ckOut:null,stall:0,done:false,desync:false};for(let k=0;k<D;k++){N.loc[k]=0;N.rem[k]=0}
  NET.g=N;NET.cur=[decIn(0),decIn(0)];S.ast=[a0,a1];S.picks=[t0,t1];start()}
-function hashG(){let h=G.fc|0;const mix=v=>{h=Math.imul(h^(Math.round(v*1000)|0),16777619)>>>0};mix(G.time);for(const T of G.T){mix(T.a);mix(T.meter);for(const m of T.m){mix(m.reflect||0);mix(m.recoil||0);mix(m.hp);mix(m.x);mix(m.y);mix(m.vx);mix(m.vy)}}mix(G.pr.length);return h}
+function hashG(){let h=G.fc|0;const mix=v=>{h=Math.imul(h^(Math.round(v*1000)|0),16777619)>>>0};mix(G.time);for(const T of G.T){mix(T.a);mix(T.meter);for(const m of T.m){mix(m.stun);mix(m.inv);if(m.st==='down'){mix(m.t);mix(m.waited||0)}mix(m.reflect||0);mix(m.recoil||0);mix(m.hp);mix(m.x);mix(m.y);mix(m.vx);mix(m.vy)}}mix(G.pr.length);return h}
 function netSend(){const N=NET.g;const s0=Math.max(N.rack+1,N.lf-300);let s='';for(let k=s0;k<N.lf;k++)s+=N.loc[k].toString(16).padStart(3,'0');
  pres({st:'play',gid:N.gid,s0,inp:s,ack:N.rf,ts:Math.round(performance.now()),ets:NET.oppTs,eh:Math.round(performance.now()-(NET.oppTsAt||0)),ck:N.ckOut})}
 function netTick(){const N=NET.g;if(!N||N.done)return;
