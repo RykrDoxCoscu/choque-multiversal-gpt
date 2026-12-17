@@ -212,6 +212,9 @@ ul{padding-left:1.1em;margin:0}li{margin:0 0 8px}
         <tr><td>Doctor Eclipse</td><td>Esfera eclipse</td><td>Paso de portal (aparece detrás)</td><td>Pilar lunar (antiaéreo a distancia)</td><td>Golpe del vacío</td><td>Esfera / Pilar lunar</td><td>Eclipse total</td></tr>
         <tr><td>Coraza Escarlata</td><td>Láser de pulso</td><td>Puño cohete (rebote en muro)</td><td>Lluvia de misiles (antiaéreo)</td><td>Ariete escarlata</td><td>Láser / Misiles</td><td>Sobrecarga escarlata</td></tr>
         <tr><td>Kaen</td><td>Bola de fuego</td><td>Corte ígneo (antiaéreo, invencible al inicio)</td><td>Empuje ardiente (onda de fuego por el suelo)</td><td>Garra de brasa</td><td>Embestida ígnea / Corte ígneo</td><td>Erupción del Fénix</td></tr>
+        <tr><td>Jeff</td><td>Látigo de fuego</td><td>Gancho infernal</td><td>Remolino de fuego</td><td>Ráfaga de cadena</td><td>Remolino de fuego / Patada ascendente</td><td>Juicio del vaquero</td></tr>
+        <tr><td>Huaso</td><td>Lazo volador</td><td>Cueca brava</td><td>Espuela al aire</td><td>Zapateo</td><td>Lazo / Carga corta</td><td>Llamado y carga a caballo</td></tr>
+        <tr><td>Cryon</td><td>Dardo glacial</td><td>Embestida de escudo helado</td><td>Lanza del glaciar</td><td>Golpe de escarcha</td><td>Dardo glacial / Lanza del glaciar</td><td>Cero absoluto</td></tr>
       </tbody>
     </table>
     <h2 style="margin-top:18px">Combos para practicar</h2>
@@ -955,7 +958,7 @@ for(const ev of['pointerup','pointercancel','lostpointercapture'])jz.addEventLis
 jz.addEventListener('contextmenu',e=>e.preventDefault());
 const bS=document.getElementById('bSnd');bS.onclick=()=>{S.sound=!S.sound;bS.textContent='Sonido: '+(S.sound?'sí':'no')};
 const GK=new Set(Object.values(KM[0]).concat(Object.values(KM[1]),['Space']));
-addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyP'){togglePause();return}if(G&&!G.over&&!S.paused&&GK.has(e.code))e.preventDefault();down.add(e.code)});
+addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)togglePause();return}if(G&&!G.over&&!S.paused&&GK.has(e.code))e.preventDefault();down.add(e.code)});
 addEventListener('keyup',e=>down.delete(e.code));
 addEventListener('blur',()=>{down.clear();for(const k in touch)touch[k]=false});
 document.querySelectorAll('#pad [data-k],#fpad [data-k]').forEach(b=>{const ks=b.dataset.k.split('+');
