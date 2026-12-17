@@ -167,7 +167,7 @@ ul{padding-left:1.1em;margin:0}li{margin:0 0 8px}
         <tr><td>Especial</td><td><kbd>H</kbd></td><td><kbd>L</kbd></td></tr>
         <tr><td>Súper (1 barra)</td><td><kbd>T</kbd></td><td><kbd>I</kbd></td></tr>
         <tr><td>Súper nivel 3 (3 barras)</td><td>Abajo + <kbd>T</kbd></td><td>Abajo + <kbd>I</kbd></td></tr>
-        <tr><td>Dash (también en el aire)</td><td><kbd>V</kbd></td><td><kbd>M</kbd></td></tr>
+        <tr><td>Dash terrestre o aéreo (puedes anticiparlo hasta 4 cuadros)</td><td><kbd>V</kbd></td><td><kbd>M</kbd></td></tr>
         <tr><td>Doble salto: vuelve a saltar en el aire</td><td colspan="2">Arriba otra vez en el aire</td></tr>
         <tr><td>Súper salto: más alto y más lejos</td><td colspan="2">Abajo y enseguida arriba</td></tr>
         <tr><td>Combo automático: ligero ×3 lanza al rival, ligero otra vez salta tras él y sigue en el aire</td><td colspan="2">Repite el golpe ligero</td></tr>
@@ -491,7 +491,7 @@ function startThrow(T,f,back){f.atk={k:'T',r:3,t:0,su:3,ac:3,re:22,thr:1,back,no
 function startSpark(T,f,o){const alive=bench(T).length;T.sparkUsed=true;T.spark=[600,420,300][alive];G.stop=20;f.inv=24;G.shake=12;burst(f.x,f.y-80,'#ffcf3a',24,7);pop('¡Furia!',f.x,f.y-220,'#ffcf3a',30);snd('super');if(Math.abs(o.x-f.x)<140&&o.st!=='hit')o.vx=(o.x>f.x?1:-1)*9;hist(T,'Furia')}
 const bench=T=>T.m.map((m,i)=>i).filter(i=>i!==T.a&&T.m[i].hp>0);
 function doTag(T,n){const i=bench(T)[n-1];if(i===undefined)return false;const old=act(T),k=G.as.findIndex(a=>a.f===T.m[i]);let x=old.x;if(k>=0){x=G.as[k].x;G.as.splice(k,1)}T.tagCD=180;enter(T,i,x);pop('¡Cambio!',old.x,old.y-170,'#ffcf3a',24);snd('tag');hist(T,'Cambio a '+T.m[i].d.sn);return true}
-function enter(T,n,x){const m=T.m[n];T.a=n;Object.assign(m,{x,y:GY-220,vx:0,vy:8,ground:true,st:'enter',atk:null,stun:0,bst:0,inv:30,launched:false,wb:0,crouch:false,guard:false,face:T.side?-1:1});m.ground=false}
+function enter(T,n,x){T.dashBuf=null;const m=T.m[n];T.a=n;Object.assign(m,{x,y:GY-220,vx:0,vy:8,ground:true,st:'enter',atk:null,stun:0,bst:0,inv:30,launched:false,wb:0,crouch:false,guard:false,face:T.side?-1:1});m.ground=false}
 function dhc(T,f,n){const i=bench(T)[n-1];if(i===undefined)return false;const O=G.T[1-T.side],o=act(O),m=T.m[i];if(G.rush){o.stun=40;G.rush=null}G.beam=null;f.st='idle';f.atk=null;T.a=i;Object.assign(m,{x:clampX(f.x-f.face*30),y:GY,ground:true,vx:0,vy:0,st:'idle',face:f.face,atk:null,stun:0,bst:0,inv:0,crouch:false,guard:false});o.stun=Math.max(o.stun,90);pop('¡Relevo!',m.x,m.y-220,'#ffcf3a',26);hist(T,'Relevo de súper');startSuper(T,m,1);return true}
 function callAssist(T,f,n,gc){const i=bench(T)[n-1];if(i===undefined)return;const m=T.m[i];if(m.asCD>0||G.as.some(a=>a.f===m))return;
  if(gc){T.meter-=100;f.bst=0;pop('¡Contraataque!',f.x,f.y-220,'#7dff9a',22)}
@@ -531,22 +531,31 @@ function ai(T,f,o){
  else{if(r<.28)I.l=1;else if(r<.42){I.l=1;I.down=1}else if(r<.58)I.h=1;else if(r<.66){I.h=1;I[tw]=1}else if(r<.72){I.h=1;I.down=1}else if(r<.78){T.aiH=aw;I[aw]=1}else if(r<.92){T.aiB=16;blk()}else I.up=1}
  return I;
 }
-function edges(T,pr){const fc=G.fc,rc=k=>fc-(T.pt[k]??-99)<=2;
+// Guardar la intención al pulsar. La espera de dos cuadros permite acordes de botones.
+function edges(T,pr,inp){
+ const f0=act(T),dir=Number(!!inp.right)-Number(!!inp.left);
+ const face=f0.ground&&!f0.atk&&f0.st!=='dash'?(act(G.T[1-T.side]).x>=f0.x?1:-1):f0.face;
+ const rel=dir*face,low=!!inp.down;
+ if(pr.l||pr.h||pr.s||pr.su||pr.up)T.dashBuf=null;
+ else if(pr.dash&&!T.ai&&!T.dummy&&!G.cine)T.dashBuf={dir,t:5};
+ const fc=G.fc,rc=k=>fc-(T.pt[k]??-99)<=2;
  for(const k of['l','h','s','su','a1','a2','up','dash','ta']){if(!pr[k])continue;
   if(k==='ta'){const f=act(T);if(f&&f.st==='idle'&&f.ground&&!f.atk&&!G.intro&&!G.over&&!G.cine){f.atk={k:'TA',r:3,t:0,su:22,ac:1,re:20,noHit:1,hit:false};f.st='atk';f.vx=0;f.crouch=false;hist(T,'Provocación')}continue}
   if(k==='l'||k==='h'||k==='s'){const c=k==='l'?(rc('h')?'throw':rc('s')?'sd':0):k==='h'?(rc('l')?'throw':rc('s')?'van':0):(rc('h')?'van':rc('l')?'sd':0);
-   if(c){T.cb={c,t:10};T.buf=null;T.pt={};continue}T.buf={k,t:9,f:fc}}
-  else if(k==='su')T.buf={k,t:9,f:fc-2};
+   if(c){T.cb={c,t:10,back:rel<0};T.buf=null;T.pt={};continue}T.buf={k,t:9,f:fc,rel,low}}
+  else if(k==='su')T.buf={k,t:9,f:fc-2,low};
   else if(k==='a1'||k==='a2'){if(rc(k==='a1'?'a2':'a1')&&!T.sparkUsed){T.cb={c:'spark',t:10};T.ap=null;T.pt={};continue}T.ap={n:k==='a1'?1:2,f:fc}}
   else if(k==='up')T.ub=12;
   T.pt[k]=fc}}
-function poll(T){const inp=readIn(T.side),pr={};for(const k in inp)if(inp[k]&&!T.prev[k])pr[k]=true;T.prev=inp;T.inp=inp;T.prq=Object.assign(T.prq||{},pr);edges(T,pr)}
+function poll(T){const inp=readIn(T.side),pr={};for(const k in inp)if(inp[k]&&!T.prev[k])pr[k]=true;T.prev=inp;T.inp=inp;T.prq=Object.assign(T.prq||{},pr);edges(T,pr,inp)}
 function threatened(f,o,O){return(o.atk&&!o.atk.noHit&&o.atk.t<o.atk.su+o.atk.ac&&Math.abs(o.x-f.x)<230)||G.pr.some(p=>p.side===O.side&&Math.abs(p.x-f.x)<240)||(G.beam&&G.beam.T===O)||G.bo.some(b=>b.side===O.side)||G.as.some(a=>a.side===O.side&&a.t>8)}
 function control(T){
  const f=act(T),O=G.T[1-T.side],o=act(O);
  let inp,pr={};
- if(T.ai||T.dummy){inp=T.dummy?dummyIn(T,f,o):ai(T,f,o);for(const k in inp)pr[k]=inp[k]&&!T.prev[k];T.prev=inp;edges(T,pr)}else{inp=T.inp||{};pr=T.prq||{};T.prq={}}
+ if(T.ai||T.dummy){inp=T.dummy?dummyIn(T,f,o):ai(T,f,o);for(const k in inp)pr[k]=inp[k]&&!T.prev[k];T.prev=inp;edges(T,pr,inp)}else{inp=T.inp||{};pr=T.prq||{};T.prq={}}
  if(T.buf&&--T.buf.t<0)T.buf=null;if(T.cb&&--T.cb.t<0)T.cb=null;if(T.ap&&G.fc-T.ap.f>12)T.ap=null;
+ // El dash admite cuatro cuadros de anticipación sin cancelar la recuperación.
+ if(T.dashBuf&&--T.dashBuf.t<0)T.dashBuf=null;
  if(T.ub>0&&!pr.up)T.ub--;
  for(const n of[1,2])T.hold[n]=inp['a'+n]?(T.hold[n]||0)+1:0;
  if(G.grab&&G.grab.o===f){if(T.cb&&T.cb.c==='throw'&&G.grab.t<14){T.cb=null;const Q=G.grab;G.grab=null;Q.f.st='idle';f.st='idle';f.stun=0;Q.f.vx=-Q.f.face*7;f.vx=Q.f.face*7;burst((f.x+Q.f.x)/2,f.y-90,'#ffffff',12,5);pop('¡Escape!',f.x,f.y-200,'#6ff6ff',22);snd('block')}return}
@@ -563,21 +572,21 @@ function control(T){
  f.blocking=f.guard&&(f.bst>0||threatened(f,o,O));
  const canc=a&&a.hit&&a.t>=a.su&&(a.r<3||sp)&&a.k!=='V'&&f.chain<(sp?10:6),cancS=a&&a.hit&&a.t>=a.su&&a.k!=='V',w=T.buf&&G.fc-T.buf.f>=2&&T.buf.k,use=()=>{T.buf=null};
  if(!(free||canc||cancS))return;
- if(w==='su'){const lv=inp.down&&T.meter>=300?3:1;if(T.meter>=100*lv){use();return startSuper(T,f,lv)}}
+ if(w==='su'){const lv=T.buf.low&&T.meter>=300?3:1;if(T.meter>=100*lv){use();return startSuper(T,f,lv)}}
  if(T.cb&&T.cb.c==='van'&&T.meter>=100){T.cb=null;return startVan(T,f)}
  if(!(free||canc))return;
  if(T.cb&&T.cb.c==='sd'){T.cb=null;return startSD(T,f)}
- if(T.cb&&T.cb.c==='throw'&&free&&f.ground){T.cb=null;return startThrow(T,f,back)}
+ if(T.cb&&T.cb.c==='throw'&&free&&f.ground){const rev=T.cb.back;T.cb=null;return startThrow(T,f,rev)}
  if(canc&&a.lh&&(inp.up||T.ub>0||w==='l')){if(w==='l')use();T.ub=0;f.atk=null;f.st='idle';f.crouch=false;f.vy=-f.d.jmp*1.1;f.ground=false;f.vx=f.face*3.4;f.adash=1;f.dj=1;burst(f.x,f.y-10,'rgba(255,255,255,.8)',8,3);snd('jump');return}
- if(w==='s'&&(f.spCD<=0||sp)){use();return startSp(T,f,o,inp.down?'2S':fwd?'6S':'S')}
- if(w==='l'||w==='h'){let mv;
-  if(!f.ground)mv=w==='l'?'jL':'jH';else if(w==='l')mv=inp.down?'2L':fwd?'6L':back?'4L':'L';else mv=inp.down?'2H':fwd?'6H':'H';
+ if(w==='s'&&(f.spCD<=0||sp)){const kind=T.buf.low?'2S':T.buf.rel>0?'6S':'S';use();return startSp(T,f,o,kind)}
+ if(w==='l'||w==='h'){const {low,rel}=T.buf;let mv;
+  if(!f.ground)mv=w==='l'?'jL':'jH';else if(w==='l')mv=low?'2L':rel>0?'6L':rel<0?'4L':'L';else mv=low?'2H':rel>0?'6H':'H';
   let au=0;if(canc&&mv==='6L'&&f.seq==='L,L')mv='TC';
   if(canc&&w==='l'&&mv==='L'&&f.seq==='L,L'){mv='H';au=1}
   if(canc&&w==='l'&&mv==='jL'&&/(^|,)jL,jL$/.test(f.seq)){mv='jH';au=1}
   const M=MV[mv];if(!canc||M.r>a.r||(M.r===1&&a.r===1&&f.chain<2)||(sp&&mv!==a.k)){use();startAtk(T,f,mv,canc);if(au&&f.atk)f.atk.su=Math.min(f.atk.su,mv==="jH"?5:4);return}}
  if(!free)return;
- if(pr.dash&&(f.ground||f.adash>0)){if(!f.ground){f.adash--;f.vy=0}f.st='dash';f.t=14;f.crouch=false;f.vx=(dir||f.face)*11;burst(f.x,f.y-40,'rgba(255,255,255,.7)',5,2);return}
+ if((T.dashBuf||((T.ai||T.dummy)&&pr.dash))&&(f.ground||f.adash>0)){const dashDir=T.dashBuf?.dir??dir;T.dashBuf=null;if(!f.ground){f.adash--;f.vy=0}f.st='dash';f.t=14;f.crouch=false;f.vx=(dashDir||f.face)*11;burst(f.x,f.y-40,'rgba(255,255,255,.7)',5,2);return}
  if(f.ground&&inp.down)T.dnF=G.fc;
  if(f.crouch||(f.blocking&&f.ground)){f.vx=0;return}
  if(f.ground){f.vx=dir*f.d.spd*(fwd?1:.72);if(inp.up){const sj=G.fc-(T.dnF??-99)<=10;f.vy=-f.d.jmp*(sj?1.3:1);f.ground=false;f.vx=dir*f.d.spd*(sj?1.3:1.15);f.dj=sj?0:1;T.dnF=-99;if(sj){burst(f.x,f.y-6,'rgba(255,255,255,.85)',12,4);pop('¡Súper salto!',f.x,f.y-200,'#9fe8ff',16)}snd('jump')}}
@@ -674,7 +683,9 @@ function upAssists(){for(const a of G.as){a.t++;const O=G.T[1-a.side],o=act(O),d
  G.as=G.as.filter(a=>a.t<56)}
 function nextUp(T){const n=T.m.findIndex(m=>m.hp>0);if(n<0){if(!G.over)G.over={w:1-T.side,t:0,why:'ko'};return}enter(T,n,clampX(G.cam+(T.side?W-140:140)));pop('¡Entra '+T.m[n].d.n+'!',G.cam+W/2,200,'#ffcf3a',28)}
 function timeUp(){const sc=T=>T.m.reduce((s,m)=>s+m.hp/m.d.hp,0)/T.m.length,a=sc(G.T[0]),b=sc(G.T[1]);G.over={w:a===b?-1:a>b?0:1,t:0,why:'time'}}
-function trainReset(){for(const T of G.T){T.combo=0;T.m.forEach((m,i)=>{m.hp=m.d.hp;m.red=0;m.asCD=0});const f=act(T);Object.assign(f,{x:STW/2+(T.side?80:-80),y:GY,vx:0,vy:0,st:'idle',atk:null,stun:0,bst:0,ground:true,launched:false,wb:0,inv:0,spCD:0,crouch:false,guard:false,blocking:false});T.sparkUsed=false;T.spark=0}G.T[0].meter=S.tr.meter?MAXM:G.T[0].meter;G.cam=(STW-W)/2;G.pr=[];G.as=[];G.bo=[];G.beam=G.rush=G.grab=null}
+function trainReset(){G.stop=0;G.cine=null;for(const T of G.T){
+ Object.assign(T,{combo:0,cd:0,lc:0,lcd:0,ct:0,buf:null,cb:null,ap:null,pt:{},prq:{},hold:{},ub:0,dashBuf:null,dnF:-99,tagCD:0});
+ T.m.forEach((m,i)=>{m.hp=m.d.hp;m.red=0;m.asCD=0});const f=act(T);Object.assign(f,{x:STW/2+(T.side?80:-80),y:GY,chain:0,seq:'',jug:0,frz:0,adash:1,dj:1,vx:0,vy:0,st:'idle',atk:null,stun:0,bst:0,ground:true,launched:false,wb:0,inv:0,spCD:0,crouch:false,guard:false,blocking:false});T.sparkUsed=false;T.spark=0}G.T[0].meter=S.tr.meter?MAXM:G.T[0].meter;G.cam=(STW-W)/2;G.pr=[];G.as=[];G.bo=[];G.beam=G.rush=G.grab=null}
 
 /* cámara: sigue el punto medio y no deja que los luchadores se separen más que la pantalla */
 function camera(a,b){const MX=W-70,d=b.x-a.x;if(Math.abs(d)>MX){const ex=Math.abs(d)-MX,s=Math.sign(d),oa=Math.sign(a.vx)===-s,ob=Math.sign(b.vx)===s;let ka=oa&&!ob?1:!oa&&ob?0:.5;a.x+=s*ex*ka;b.x-=s*ex*(1-ka);if(ka>0&&oa)a.vx*=.3;if(ka<1&&ob)b.vx*=.3}
@@ -1002,7 +1013,7 @@ function peerRoomApi(){
    onPeers(f,l){cb=f;lost=l;setTimeout(emit,0)},
    leave(){dead=true;try{peer.destroy()}catch(e){}return Promise.resolve()}}}}}
 const IN_CLAUDE=!!(window.claude&&typeof claude.use==='function');
-const NK=['left','right','up','down','l','h','s','su','a1','a2','dash','ta'],NETV='cm-net-4';
+const NK=['left','right','up','down','l','h','s','su','a1','a2','dash','ta'],NETV='cm-net-5';
 const NET={rm:null,room:null,code:'',side:0,me:'',opp:null,oppP:null,st:'off',gid:0,g:null,rtt:0,oppTs:0,lastEts:0,name:'',cur:[{},{}],uiKey:'',msg:'',busy:false,t0:0};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let RMP=null;
