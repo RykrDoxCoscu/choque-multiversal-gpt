@@ -2,7 +2,7 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 const src=fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
 const handlers={},stub=new Proxy(function(){},{get:(o,k)=>k===Symbol.iterator?function*(){}:k===Symbol.toPrimitive?()=>0:k in o?o[k]:stub,apply:()=>stub,construct:()=>stub});
 let ctx={window:null,document:stub,Image:stub,performance,console,navigator:stub,location:stub,matchMedia:stub,requestAnimationFrame:stub,setInterval:stub,setTimeout:stub,addEventListener:(n,f)=>handlers[n]=f};ctx.window=ctx;
-vm.runInNewContext(src.replace('window.__cm={','window.__cm={update,R,'),ctx);
+vm.runInNewContext(src.replace('window.__cm={','window.__cm={update,R,meleeBox,hurtBox,melee,startSp,drawTrainingBoxes,'),ctx);
 const c=ctx.__cm;
 for(let mode of ['1p','2p','train']){
  Object.assign(c.S,{mode,picks:[[0,1,2],[3,4,5]],sound:false,classic:true});c.start();
@@ -80,3 +80,34 @@ assert.deepEqual(repetir(),repetir());console.log('Repetición determinista de 4
  assert.equal(c.G.T[0].combo,3);paso('KeyW');assert.equal(f.ground,false);
 }
 console.log('Combo automático y persecución aérea OK')
+
+// Usar el ataque real y medir desde el ancla, incluyendo el semiancho del rival.
+let casos=0;
+for(const lado of [0,1])for(const [tipo,alcances] of [['S',[184,184,184,210,210]],['6S',[195,195,195,193,193,193]]]){
+ for(let i=0;i<alcances.length;i++)for(const margen of [-1,1])for(const agachado of [true,false]){
+  const par=pelea('2p',3),f=par[lado],o=par[1-lado],T=c.G.T[lado];
+  f.face=lado?-1:1;f.x=720;o.crouch=agachado;o.ground=true;
+  o.x=f.x+f.face*(alcances[i]+24*o.d.s+margen);
+  c.startSp(T,f,o,tipo);const a=f.atk,hp=o.hp;
+  assert.equal(a.ac,alcances.length);
+  a.t=a.su-1;assert.equal(c.meleeBox(f,a),null);
+  a.t=a.su+a.ac;assert.equal(c.meleeBox(f,a),null);
+  a.t=a.su+i;c.melee(T,f,a);assert.equal(o.hp<hp,margen<0);casos++;
+ }
+}
+for(const estado of ['salto','invulnerable','bloqueo']){
+ const [f,o]=pelea('2p',3),T=c.G.T[0];f.face=1;o.face=-1;o.x=f.x+150;
+ c.startSp(T,f,o,'6S');const a=f.atk;a.t=a.su;const hp=o.hp;
+ if(estado==='salto'){o.ground=false;o.y=f.y-100}
+ if(estado==='invulnerable')o.inv=2;
+ if(estado==='bloqueo')o.guard=true;
+ c.melee(T,f,a);
+ if(estado==='bloqueo'){assert.ok(o.bst>0);assert.equal(o.stun,0)}
+ else assert.equal(o.hp,hp);
+}
+{
+ const [f]=pelea('train',3),T=c.G.T[0];c.startSp(T,f,c.G.T[1].m[0],'S');
+ f.atk.t=f.atk.su;const antes=c.hashG();c.drawTrainingBoxes();assert.equal(antes,c.hashG());
+ const alto=c.hurtBox(f).y1;f.crouch=true;assert.ok(c.hurtBox(f).y1>alto);
+}
+console.log(casos,'límites de cadena OK. Salto, invulnerabilidad, bloqueo y cajas OK')
