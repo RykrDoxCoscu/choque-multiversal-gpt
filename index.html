@@ -262,7 +262,7 @@ const R=[
   if(st==='torso'){X.C([sh[0]-12,sh[1]-3],[sh[0]+3,sh[1]+16],1.6,'silver');X.C([sh[0]+13,sh[1]-3],[sh[0]+3,sh[1]+16],1.6,'silver');X.E([sh[0]+3,sh[1]+20],3,3,'glow');X.C([hip[0]-8,hip[1]-12],[hip[0]+8,hip[1]-12],1.1,'armor2');X.C([hip[0]-9,hip[1]-19],[hip[0]+9,hip[1]-19],1.1,'armor2')}
   if(st==='arm'){X.E(X.el,4.6,4.6,'armor2');X.E([X.s0[0],X.s0[1]-1],9*b,7,'armor');X.C([X.s0[0]-5,X.s0[1]-5],[X.s0[0]+5,X.s0[1]-5],1.6,'silver');X.C(X.lp(X.el,X.hn,.2),X.lp(X.el,X.hn,.92),6.4,'silver');X.E(X.lp(X.el,X.hn,1.08),2.4,2.4,'glow')}
   if(st==='leg'){X.E(X.lp(X.h0,X.kn,.55),7.6,2.2,'armor2');X.E(X.kn,5.4,5.4,'silver');X.C(X.lp(X.kn,X.ft,.35),X.lp(X.kn,X.ft,.75),2.2,'armor2')}}},
-{id:'kaen',n:'Kaen',sn:'Kaen',g:'Guerreros',ds:'El Puño Ígneo: ninja del fuego rápido y agresivo, con bolas de fuego y un corte antiaéreo.',hp:1000,spd:3.9,pow:1.05,jmp:14,s:1.18,sp:'fire',spn:'Bola de fuego',tc:'Garra de brasa',asA:{t:'rush'},asB:{t:'cut'},asAn:'Embestida ígnea',asBn:'Corte ígneo',sun3:'Erupción del Fénix',mv:{S:{t:'proj',k:'fire',n:'Bola de fuego'},'6S':{t:'cut',n:'Corte ígneo'},'2S':{t:'wave',n:'Empuje ardiente'}},spc:'#ff7a1a',su:'beam',sun:'Ráfaga de llamas',suc:'#ff8a1a',
+{id:'kaen',n:'Kaen',sn:'Kaen',g:'Guerreros',ds:'El Puño Ígneo: ninja del fuego rápido y agresivo, con bolas de fuego y un corte antiaéreo.',hp:1000,spd:3.9,pow:1,jmp:14,s:1.18,sp:'fire',spn:'Bola de fuego',tc:'Garra de brasa',asA:{t:'rush'},asB:{t:'cut'},asAn:'Embestida ígnea',asBn:'Corte ígneo',sun3:'Erupción del Fénix',mv:{S:{t:'proj',k:'fire',n:'Bola de fuego'},'6S':{t:'cut',n:'Corte ígneo'},'2S':{t:'wave',n:'Empuje ardiente'}},spc:'#ff7a1a',su:'beam',sun:'Ráfaga de llamas',suc:'#ff8a1a',
  pal:{gi:'#34323d',steel:'#9aa3b5',crimson:'#c8262e',white:'#efe9e1',skin:'#d9a27c',hair:'#f2efe8',mask:'#9a1c24',flame:'#ffa63a',dark:'#1b1018'},
  look:{torso:'gi',sleeve:'gi',fore:'crimson',glove:'crimson',thigh:'gi',shin:'crimson',boot:'dark',belt:'crimson',neck:'skin'},
  leg:{w:['hair',2],W:['hair',3],k:['gi',2],K:['gi',1],s:['skin',2],S:['skin',1],e:['white',3],p:['dark',0],m:['mask',2],M:['mask',1],f:['flame',3]},
@@ -281,7 +281,7 @@ const R=[
   if(st==='back'){const w=p.tm*.2;X.C([sh[0]-6,sh[1]+4],[hip[0]-22+Math.sin(w)*3,hip[1]+30],6,'coat');X.C([hip[0]-22+Math.sin(w)*3,hip[1]+30],[hip[0]-30+Math.sin(w+1)*4,hip[1]+46],4,'flame')}
   if(st==='torso'){X.C([hip[0]-10,hip[1]-6],[hip[0]+12,hip[1]-6],2.4,'steel')}
   if(st==='arm'){const a=X.hn;X.C(a,[a[0]+8,a[1]+12],1.8,'steel');X.C([a[0]+8,a[1]+12],[a[0]+4,a[1]+26],1.8,'flame')}}},
-{id:'huaso',n:'Huaso',sn:'Huaso',g:'Guerreros',ds:'El Huaso: jinete del campo chileno que pelea con su lazo, pasos de cueca y la carga de su caballo.',hp:1050,spd:3.4,pow:1.05,jmp:13,s:1.2,sp:'hat',spn:'Lazo volador',tc:'Zapateo',asA:{t:'proj',k:'hat'},asB:{t:'rush'},asAn:'Lazo',asBn:'Carga corta',sun3:'Llamado y carga a caballo',mv:{S:{t:'proj',k:'hat',n:'Lazo volador'},'6S':{t:'tackle',n:'Cueca brava',v:12},'2S':{t:'rise',n:'Espuela al aire'}},spc:'#e8c25a',su:'rush',sun:'Zapateo bravo',suc:'#c8283a',
+{id:'huaso',n:'Huaso',sn:'Huaso',g:'Guerreros',ds:'El Huaso: jinete del campo chileno que pelea con su lazo, pasos de cueca y la carga de su caballo.',hp:1050,spd:3.4,pow:1.02,jmp:13,s:1.2,sp:'hat',spn:'Lazo volador',tc:'Zapateo',asA:{t:'proj',k:'hat'},asB:{t:'rush'},asAn:'Lazo',asBn:'Carga corta',sun3:'Llamado y carga a caballo',mv:{S:{t:'proj',k:'hat',n:'Lazo volador'},'6S':{t:'tackle',n:'Cueca brava',v:12},'2S':{t:'rise',n:'Espuela al aire'}},spc:'#e8c25a',su:'rush',sun:'Zapateo bravo',suc:'#c8283a',
  pal:{manta:'#2b3f9e',stripe:'#c8283a',white:'#efeadf',pants:'#26242c',boot:'#151318',straw:'#d8b04a',band:'#1a1a22',skin:'#c98f62',hair:'#1e140e',faja:'#b8202e',steel:'#b9b9c4'},
  look:{torso:'manta',sleeve:'white',fore:'white',glove:'skin',thigh:'pants',shin:'pants',boot:'boot',belt:'faja',neck:'skin'},
  leg:{h:['straw',3],H:['straw',2],b:['band',1],k:['hair',2],K:['hair',1],s:['skin',2],S:['skin',1],e:['band',0]},
@@ -304,7 +304,7 @@ const R=[
    X.C([hip[0]-12,hip[1]-3],[hip[0]+12,hip[1]-3],2.2,'armor');X.PL([[hip[0]-6,hip[1]-2],[hip[0]+6,hip[1]-2],[hip[0]+4,hip[1]+26],[hip[0]-4,hip[1]+26]],'tunic2')}
   if(st==='arm'){const a=X.hn;X.C(a,[a[0]+3,a[1]+3],2.2,'ice')}}}
 ];
-const SPEC={orb:{v:7,r:15,dmg:70,stun:22},laser:{v:13,r:8,dmg:58,stun:18},fire:{v:8,r:14,dmg:78,stun:22},ice:{v:7,r:13,dmg:48,stun:20,frz:55},web:{v:10,r:11,dmg:28,stun:20,frz:45},quake:{v:6.5,r:16,dmg:85,stun:26,ground:1},missile:{v:7,r:7,dmg:26,stun:16},flame:{v:6.5,r:20,dmg:80,stun:26,ground:1},hat:{v:8,r:13,dmg:60,stun:20,ret:118},dart:{v:11,r:12,dmg:62,stun:20}};
+const SPEC={orb:{v:7,r:15,dmg:70,stun:22},laser:{v:13,r:8,dmg:62,stun:18},fire:{v:8,r:14,dmg:70,stun:22},ice:{v:7,r:13,dmg:48,stun:20,frz:55},web:{v:10,r:11,dmg:28,stun:20,frz:45},quake:{v:6.5,r:16,dmg:85,stun:26,ground:1},missile:{v:7,r:7,dmg:26,stun:16},flame:{v:6.5,r:20,dmg:80,stun:26,ground:1},hat:{v:8,r:13,dmg:60,stun:20,ret:118},dart:{v:11,r:12,dmg:65,stun:20}};
 const GCOL={'Héroes':['#2b4fae','#0d1638'],'Ring':['#b8263f','#2a0a16'],'Guerreros':['#c47a12','#2a1404']};
 const S={mode:'1p',diff:1,sound:true,paused:false,picks:[[],[]],turn:0,ast:[{},{}],tr:{dummy:'stand',meter:1,cd:0}};
 let G=null,ac=null;
@@ -477,7 +477,7 @@ function applyHit(T,O,dmg,op){
  const ch=!!(v.atk&&!v.atk.noHit&&v.atk.t<v.atk.su+v.atk.ac);
  const d=dmg*comboScale(T.combo,op.sup)*(T.spark>0?1.1:1)*(ch?1.2:1);
  v.hp-=d;v.red=Math.min(v.red+d*.45,v.d.hp-Math.max(v.hp,0));
- T.combo++;T.cd+=d;T.lc=T.combo;T.lcd=T.cd;T.ct=80;T.meter=Math.min(MAXM,T.meter+d*.2);O.meter=Math.min(MAXM,O.meter+d*.1);
+ T.combo++;T.cd+=d;T.lc=T.combo;T.lcd=T.cd;T.ct=80;T.meter=Math.min(MAXM,T.meter+d*(op.sup?0.05:0.2));O.meter=Math.min(MAXM,O.meter+d*.1);
  clearDefense(v);v.atk=null;v.st='hit';v.flash=4;v.hh=!!(op.heavy||op.launch);v.hitAt=G.fc;v.chz=ch&&!op.launch;v.stun=(op.stun||16)+(ch?8:0);v.vx=dir*(op.kb??3);v.guard=v.blocking=false;v.chain=0;
  if(ch)pop('¡Contra!',v.x,v.y-230,'#ff2f5b',20);
  if(op.tk){v.vy=-9;v.vx=dir*5;v.ground=false;v.launched=true;v.jug=6}
@@ -499,20 +499,23 @@ function applyHit(T,O,dmg,op){
 }
 function startAtk(T,f,mv,canc){const M=MV[mv];f.chain=canc?f.chain+1:0;f.seq=canc?f.seq+','+mv:mv;f.atk=Object.assign({k:mv,t:0,hit:false},M,{dmg:M.dmg*f.d.pow});f.st='atk';f.crouch=!!M.cr;if(f.ground)f.vx=f.face*(M.step||1.5);if(mv==='TC')pop(f.d.tc,f.x,f.y-210,f.d.spc,22);hist(T,MVN[mv])}
 function startSp(T,f,o,kind){
- const m=f.d.mv[kind]||f.d.mv.S,pw=f.d.pow;let A;f.spCD=kind==='S'?50:66;f.st='atk';f.crouch=false;
+ const m=f.d.mv[kind]||f.d.mv.S,pw=f.d.pow;let A;f.spCD=m.t==='whip'?42:m.t==='hook'?58:kind==='S'?50:66;f.st='atk';f.crouch=false;
  if(m.t==='proj')A={su:12,ac:1,re:16,proj:m.k,noHit:1};
  else if(m.t==='missiles')A={su:12,ac:1,re:20,missiles:1,noHit:1};
  else if(m.t==='pillar')A={su:10,ac:1,re:20,pillar:1,noHit:1};
  else if(m.t==='tackle')A={su:8,ac:18,re:14,rng:66,dmg:92*pw,kb:9,stun:30,move:m.v||13,wb:m.wb,launch:m.launch};
  else if(m.t==='cut')A={su:6,ac:8,re:18,cut:1,box:'aa',rng:112,dmg:95*pw,kb:2,stun:36,launch:1,aa:1};
  else if(m.t==='wave')A={su:14,ac:1,re:22,wave:1,noHit:1};
- else if(m.t==='whip')A={su:12,ac:5,re:18,whip:1,dmg:78*pw,kb:4,stun:24};
- else if(m.t==='hook')A={su:15,ac:6,re:22,hook:1,dmg:86*pw,kb:2,stun:34,gb:1};
+ else if(m.t==='whip')A={su:12,ac:5,re:15,whip:1,dmg:78*pw,kb:4,stun:24};
+ else if(m.t==='hook')A={su:15,ac:6,re:19,hook:1,dmg:86*pw,kb:2,stun:34,gb:1};
  else if(m.t==='tele')A={su:16,ac:6,re:16,tele:1,rng:84,dmg:88*pw,kb:4,stun:30,launch:1};
  else A={su:3,ac:16,re:24,rise:1,rng:64,dmg:100*pw,kb:2,stun:36,launch:1,aa:1};
  f.atk=Object.assign({k:'S',r:3,t:0,hit:false},A);hist(T,(kind==='S'?'':kind==='6S'?'Adelante + ':'Abajo + ')+'especial: '+m.n);
 }
-function spawnProj(T,f,k,x,y,face,ex){const p=SPEC[k],fc=face??f.face;G.pr.push(Object.assign({k,own:f.d.id,side:T.side,T,x:x??f.x+fc*(f.d.pox||40*f.d.s),y:p.ground?GY-16:(y??f.y-(f.d.poy||96*f.d.s)),vx:fc*p.v,vy:0,r:p.r,dmg:p.dmg*f.d.pow,stun:p.stun,frz:p.frz,col:f.d.spc,ground:p.ground,life:160,ret:p.ret,src:f,bt:0},ex||{}));snd('proj')}
+function spawnProj(T,f,k,x,y,face,ex){const p=SPEC[k],fc=face??f.face;
+ // Un disparo puede nacer más allá de la caja rival. Comprobar el tramo de salida una sola vez.
+ const salida=x==null?f.x+fc*40*f.d.s:null;
+ G.pr.push(Object.assign({k,own:f.d.id,side:T.side,T,salida,x:x??f.x+fc*(f.d.pox||40*f.d.s),y:p.ground?GY-16:(y??f.y-(f.d.poy||96*f.d.s)),vx:fc*p.v,vy:0,r:p.r,dmg:p.dmg*f.d.pow,stun:p.stun,frz:p.frz,col:f.d.spc,ground:p.ground,life:160,ret:p.ret,src:f,bt:0},ex||{}));snd('proj')}
 function startSuper(T,f,lv,relay=false){if(!relay)T.superMask=1<<T.a;T.meter-=100*lv;f.atk=null;f.st='cast';f.vx=0;f.crouch=false;G.cine={t:lv===3?72:46,T,f,lv};snd('super');hist(T,lv===3?'Súper nivel 3: '+f.d.sun3:'Súper: '+f.d.sun)}
 function execSuper(C){const f=C.f;if(f.st==='ko')return;if(f.d.su==='beam'){G.beam={T:C.T,f,t:0,lv:C.lv};f.st='cast'}else{const hz=f.d.id==='huaso'&&C.lv===3;f.atk={k:'R',r:3,t:0,su:hz?14:2,ac:hz?34:24,re:20,rng:hz?90:70,move:hz?17:15,rushS:1,lv:C.lv,dmg:0,hit:false,horse:hz};f.st='atk'}}
 function startVan(T,f){T.meter-=100;f.atk={k:'V',r:3,t:0,su:10,ac:5,re:14,tele:1,van:1,rng:84,dmg:80*f.d.pow,kb:9,wb:1,stun:44,hit:false};f.st='atk';f.crouch=false;burst(f.x,f.y-70,'#ffffff',12,4);hist(T,'Desvanecer')}
@@ -799,8 +802,11 @@ function upProj(){
  for(const p of G.pr){if(p.ret){if(!p.back&&p.life<=p.ret)p.back=1;if(p.back){const tg=lassoHome(p);if(!tg||++p.bt>150)p.life=0;else{const dx=tg.x-p.x,dy=tg.y-p.y,d=Math.hypot(dx,dy),sp=Math.min(13,8+p.bt*.12);if(d<sp+14){p.life=0;continue}p.vx=dx/d*sp;p.vy=dy/d*sp;p.life=Math.max(p.life,2)}}}
   p.x+=p.vx;p.y+=p.vy;p.life--;if(p.y<-30)p.life=0;if(G.fc%3===0)G.pt.push({x:p.x,y:p.y,vx:-p.vx*.1,vy:(Math.random()-.5),l:12,col:p.col,r:p.r*.5});
   const O=G.T[1-p.side],o=act(O);
+  const desde=p.salida??p.x,radio=24*o.d.s+p.r;
+  const cruza=o.x>Math.min(desde,p.x)-radio&&o.x<Math.max(desde,p.x)+radio;
+  p.salida=null;
   if(o.atk&&o.atk.sd)continue;
-  if(!p.back&&o.st!=='ko'&&o.inv<=0&&(!p.ground||o.ground)&&Math.abs(o.x-p.x)<24*o.d.s+p.r&&p.y>o.y-hgt(o)-p.r&&p.y<o.y+p.r){applyHit(p.T,O,p.dmg,{projectile:true,kb:p.asst?2:4,stun:p.asst?40:p.stun,asst:p.asst,dir:Math.sign(p.vx),frz:p.frz,col:p.col});if(p.ret){p.back=1;p.vx*=.3}else p.life=0}}
+  if(!p.back&&o.st!=='ko'&&o.inv<=0&&(!p.ground||o.ground)&&cruza&&p.y>o.y-hgt(o)-p.r&&p.y<o.y+p.r){applyHit(p.T,O,p.dmg,{projectile:true,kb:p.asst?2:4,stun:p.asst?40:p.stun,asst:p.asst,dir:Math.sign(p.vx),frz:p.frz,col:p.col});if(p.ret){p.back=1;p.vx*=.3}else p.life=0}}
  for(const a of G.pr)for(const b of G.pr)if(a.side===0&&b.side===1&&a.life>0&&b.life>0&&!a.back&&!b.back&&Math.abs(a.x-b.x)<a.r+b.r&&Math.abs(a.y-b.y)<a.r+b.r+10){for(const q of[a,b]){if(q.ret)q.back=1;else q.life=0}burst((a.x+b.x)/2,a.y,'#fff',12,5)}
  G.pr=G.pr.filter(p=>p.life>0&&(p.back||p.x>G.cam-60&&p.x<G.cam+W+60));
 }
@@ -1254,7 +1260,7 @@ function peerRoomApi(){
    onPeers(f,l){cb=f;lost=l;setTimeout(emit,0)},
    leave(){dead=true;try{peer.destroy()}catch(e){}return Promise.resolve()}}}}}
 const IN_CLAUDE=!!(window.claude&&typeof claude.use==='function');
-const NK=['left','right','up','down','l','h','s','su','a1','a2','dash','ta'],NETV='cm-net-10';
+const NK=['left','right','up','down','l','h','s','su','a1','a2','dash','ta'],NETV='cm-net-11';
 const NET={rm:null,room:null,code:'',side:0,me:'',opp:null,oppP:null,st:'off',gid:0,g:null,rtt:0,oppTs:0,lastEts:0,name:'',cur:[{},{}],uiKey:'',msg:'',busy:false,t0:0};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let RMP=null;
