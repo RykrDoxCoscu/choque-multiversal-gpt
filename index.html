@@ -543,13 +543,32 @@ function leerArco(T,inp,face){
  const orden=q.map(p=>p.d).join('');
  return orden==='236'?0:orden==='214'?1:null
 }
+// Variantes 214: montaje de poses existentes, no son sprites nuevos.
+// Las propiedades se aplican después del escalado común de intensidad.
+const VAR214={
+ eclipse:{l:{launch:0,aa:0,box:'high',reach:104,stun:18},m:{launch:1,aa:1,box:'aa',reach:116,stun:30},h:{launch:1,aa:1,box:'aa',reach:135,stun:26}},
+ coraza:{l:{second:0,ac:5,reach:190,stun:17},m:{second:7,ac:11,reach:240,stun:29},h:{second:8,ac:13,reach:290,stun:24}},
+ kaen:{l:{launch:0,aa:0,box:'high',reach:94,stun:18},m:{launch:1,aa:1,box:'aa',reach:104,stun:30},h:{launch:1,aa:1,box:'aa',reach:118,stun:26}},
+ jeff:{l:{pull:0,reach:150,stun:18},m:{pull:1,reach:180,stun:32},h:{pull:1,reach:205,stun:26}},
+ huaso:{l:{launch:0,aa:0,box:'high',reach:94,stun:18},m:{launch:1,aa:1,box:'aa',reach:108,stun:30},h:{launch:1,aa:1,box:'aa',reach:122,stun:26}},
+ cryon:{l:{gb:0,step:18,reach:96,stun:18},m:{gb:0,frz:24,step:28,reach:108,stun:29},h:{gb:1,step:42,reach:130,stun:26}}
+};
+function variante214(q,id,w){
+ Object.assign(q,VAR214[id][w],{intensidad:w});
+ const [key,pre,active,post]=q.frames;
+ // L abrevia preparación y salida; M sostiene el contacto; H conserva el recorrido completo.
+ q.frames=w==='l'?[key,pre.slice(-2),active.slice(0,Math.max(1,Math.ceil(active.length/2))),post.slice(-2)]:
+ w==='m'?[key,pre.slice(),[...active,active.at(-1)],post.slice(0,-1).concat(post.at(-1))]:
+ [key,[pre[0],...pre],active.slice(),[...post,post.at(-1)]];
+}
 function iniciarArte(T,f,index,w){
  const q={...ARTES[f.d.id][index]};
  // Ligero para confirmar, medio para prolongar y fuerte para el remate.
  if(w==='l'){q.su-=3;q.re-=4;q.power*=.69;q.reach*=.82;q.step=(q.step||0)*.65}
  if(w==='m'){q.su-=1;q.power*=.84;q.re-=3;if(q.wb){q.wb=0;q.launch=1}}
+ if(index===1)variante214(q,f.d.id,w);
  q.btn=w==='h'?'HP':w.toUpperCase();
- f.atk={...q,rng:q.reach/f.d.s,k:'Q',r:3,t:0,hit:false,arte:q,dmg:q.power*f.d.pow,stun:q.pull?32:w==='m'?29:24,kb:q.second?1:4};
+ f.atk={...q,rng:q.reach/f.d.s,k:'Q',r:3,t:0,hit:false,arte:q,dmg:q.power*f.d.pow,stun:q.stun??(q.pull?32:w==='m'?29:24),kb:q.second?1:4};
  f.st='atk';f.vx=0;f.guard=f.blocking=f.crouch=false;f.spCD=w==='h'?68:w==='m'?55:44;f.chain=0;f.seq='';
  hist(T,(index?'214':'236')+' + '+q.btn+' · '+q.n);
 }
@@ -847,6 +866,7 @@ function meleeBox(f,a){
   if(q.fx==='hielo')alcance*=.4+.6*t/(a.ac-1);
   x2=f.x+f.face*alcance;
   if(q.fx==='cadena'||q.fx==='gancho'){y1=f.y-122;y2=f.y-42}
+  if(q.intensidad==='l'){y1+=12;y2-=4}else if(q.intensidad==='h'){y1-=12;y2+=4}
  }
  if(f.d.id==='jeff'&&(a.whip||a.hook)){
   const fases=cadenaJeff[a.whip?'whip':'hook'];
@@ -1256,6 +1276,9 @@ function efectoTecnica(f,fondo){
    const colores=id==='huaso'?['#2875ed','#fff','#ff3338']:[c,'#ffaf23','#fff5bc'];
    colores.forEach((col,i)=>arco(19,-83,r-19-i*4,aa?90-i*4:38-i*4,col,7-i*2,-1.35+i*.18,1.1,ang))
   }
+  if(q?.intensidad==='l')arco(x-10,y,12,8,'#fff',2);
+  if(q?.intensidad==='m')for(let i=0;i<2;i++)arco(x-12-i*9,y,18+i*8,12+i*6,c,2,t*.3,5+t*.3);
+  if(q?.intensidad==='h')for(let i=0;i<3;i++)arco(x-16,y,24+i*10,16+i*8,i===0?'#fff':c,3,t*.2,5+t*.2);
   if(!S.reducida)for(let i=0;i<9;i++){
    const u=(pulso*5+i*13)%49,b=y+Math.sin(i*13)*u*1.4;
    filo(i%2?c:'#fff5cd',x-u,b,x-u-11,b+4,x-u-2,b+3)
