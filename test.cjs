@@ -299,3 +299,81 @@ function repetirDerribo(){
 }
 assert.deepEqual(repetirDerribo(),repetirDerribo());
 console.log('Caída rápida, esquina, reinicio y repetición de derribo en simulación de red OK')
+
+function equipos(ids=[0,1,2],variante='A',modo='2p'){
+ c.down.clear();Object.assign(c.S,{mode:modo,picks:[ids,ids],ast:ids.map(()=>Object.fromEntries(ids.map(id=>[id,variante]))).slice(0,2)});
+ c.start();c.G.intro=0;c.NET.cur=[{},{}];
+ c.G.T[0].m[0].x=680;c.G.T[1].m[0].x=760;
+ return c.G.T
+}
+function esperarEquipo(fn,max=180){
+ for(let i=0;i<max&&!fn();i++)paso();
+ assert.ok(fn(),'No se cumplió la condición de equipo')
+}
+for(const variante of ['A','B'])for(const id of c.R.keys())for(const lado of [0,1]){
+ const T=equipos([(id+1)%6,id,(id+2)%6],variante)[lado],m=T.m[1],key=lado?'KeyU':'KeyR';
+ paso(key);avanzar(2);assert.equal(c.G.as.length,1);assert.equal(c.G.as[0].ty,m.d['as'+variante]);
+ assert.equal(m.asCD,320);m.hp-=25;m.red=25;const hp=m.hp;avanzar(20);assert.equal(m.hp,hp);
+ avanzar(55);assert.ok(m.hp>hp&&m.hp<=m.d.hp);assert.equal(c.G.as.length,0);
+ paso(key);avanzar(2);assert.equal(c.G.as.length,0);
+}
+for(const lado of [0,1])for(const n of [1,2]){
+ const T=equipos()[lado],key=(lado?['KeyU','KeyO']:['KeyR','KeyY'])[n-1];
+ for(let i=0;i<16;i++)paso(key);
+ assert.equal(T.a,n);assert.equal(T.m[n].asCD,0);assert.equal(T.tagCD,180);
+ assert.equal(c.G.as.length,0);avanzar(30);
+ for(let i=0;i<16;i++)paso(key);assert.equal(T.a,n);assert.equal(c.G.as.length,0);
+}
+{
+ const [T]=equipos();paso('KeyR','KeyY');avanzar(25);
+ assert.ok(T.sparkUsed);assert.equal(c.G.as.length,0);assert.equal(T.a,0);
+}
+for(const saldo of [99,100]){
+ const [T]=equipos();T.meter=saldo;T.m[0].bst=10;paso('KeyR');avanzar(2);
+ assert.equal(T.meter,saldo===100?0:99);assert.equal(T.m[1].asCD,saldo===100?420:0);
+ assert.equal(c.G.as.length,saldo===100?1:0);
+}
+{
+ const [T]=equipos();for(let i=0;i<22;i++)paso(...(i===0?['KeyR','KeyG']:['KeyR']));
+ assert.equal(T.a,1);assert.equal(T.m[1].st,'idle');assert.equal(T.combo,1);
+ paso('KeyF');esperarEquipo(()=>T.combo===2,12);
+}
+console.log('Asistencias A/B, recarga, reserva, defensa, Furia y relevo en combo OK')
+for(const ids of [[0,1,2],[3,4,0],[0,3,1],[3,0,4]]){
+ const [T,O]=equipos(ids);T.meter=500;paso('KeyT');
+ const confirmado=()=>!!(c.G.beam?.confirmed||c.G.rush?.confirmed);
+ esperarEquipo(confirmado);const saldo=T.meter;paso('KeyR');esperarEquipo(()=>T.a===1,10);
+ assert.equal(T.meter,saldo-100);assert.equal(T.superMask,3);
+ esperarEquipo(confirmado);paso('KeyR');avanzar(5);assert.equal(T.a,1);
+ const antes=T.meter;paso('KeyS','KeyY');esperarEquipo(()=>T.a===2,12);
+ assert.equal(T.meter,antes-300);assert.equal(T.superMask,7);assert.equal(c.G.cine.lv,3);
+ const hp=O.m[0].hp;esperarEquipo(()=>O.m[0].hp<hp);avanzar(260);
+ assert.ok(!c.G.rush&&!c.G.beam&&!c.G.cine);assert.notEqual(O.m[0].st,'hit');
+}
+console.log('Relevos de súper nivel 1 → 1 → 3 con rayos y embestidas OK')
+for(const caso of ['fallo','bloqueo','sin barras','KO','nivel 3']){
+ const [T,O]=equipos(),o=O.m[0];T.meter=500;
+ if(caso==='fallo'){o.x=160;T.m[0].x=830;T.m[0].face=-1}
+ if(caso==='KO')T.m[2].hp=0;
+ paso('KeyT',...(caso==='nivel 3'?['KeyS']:[]));
+ esperarEquipo(()=>!!c.G.beam);
+ if(caso==='fallo'){o.y=60;o.ground=false;o.vy=0}
+ for(let i=0;i<6;i++)paso(...(caso==='bloqueo'?['ArrowRight']:[]));
+ if(caso==='fallo'||caso==='bloqueo')assert.ok(!c.G.beam.confirmed);
+ else assert.ok(c.G.beam.confirmed);
+ if(caso==='sin barras')T.meter=99;
+ const saldo=T.meter;
+ paso('KeyY');avanzar(4);
+ assert.equal(T.a,0,caso);assert.equal(T.meter,saldo);
+ if(caso==='fallo')assert.equal(o.stun,0);
+}
+function asistenciaRed(){
+ const [T]=equipos([0,2,3],'A','online'),serie=[];
+ for(let i=0;i<90;i++){
+  c.NET.cur=[{a1:i===0,l:i===7||i===14},{}];c.update();
+  serie.push([c.hashG(),T.combo,T.m[1].asCD]);
+ }
+ assert.ok(serie.some(x=>x[1]>=3));return serie;
+}
+assert.deepEqual(asistenciaRed(),asistenciaRed());
+console.log('Relevos rechazados sin coste y extensión por asistencia en red simulada OK')
