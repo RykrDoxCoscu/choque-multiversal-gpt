@@ -2,7 +2,7 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 const src=fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
 const handlers={},stub=new Proxy(function(){},{get:(o,k)=>k===Symbol.iterator?function*(){}:k===Symbol.toPrimitive?()=>0:k in o?o[k]:stub,apply:()=>stub,construct:()=>stub});
 let ctx={window:null,document:stub,Image:stub,performance,console,navigator:stub,location:stub,matchMedia:stub,requestAnimationFrame:stub,setInterval:stub,setTimeout:stub,addEventListener:(n,f)=>handlers[n]=f};ctx.window=ctx;
-vm.runInNewContext(src.replace('window.__cm={','window.__cm={update,R,meleeBox,hurtBox,melee,startSp,drawTrainingBoxes,'),ctx);
+vm.runInNewContext(src.replace('window.__cm={','window.__cm={update,R,applyHit,comboScale,upRush,meleeBox,hurtBox,melee,startSp,drawTrainingBoxes,'),ctx);
 const c=ctx.__cm;
 for(let mode of ['1p','2p','train']){
  Object.assign(c.S,{mode,picks:[[0,1,2],[3,4,5]],sound:false,classic:true});c.start();
@@ -111,3 +111,75 @@ for(const estado of ['salto','invulnerable','bloqueo']){
  const alto=c.hurtBox(f).y1;f.crouch=true;assert.ok(c.hurtBox(f).y1>alto);
 }
 console.log(casos,'límites de cadena OK. Salto, invulnerabilidad, bloqueo y cajas OK')
+
+// Ruta con entradas reales desde ambos lados.
+for(let id=0;id<c.R.length;id++)for(const lado of [0,1]){
+ const par=pelea('2p',id),f=par[lado],o=par[1-lado],T=c.G.T[lado];
+ par[0].x=680;par[1].x=760;
+ const [L,H,U]=lado?['KeyJ','KeyK','ArrowUp']:['KeyF','KeyG','KeyW'];
+ function conectar(tecla,n){
+  paso(tecla);
+  for(let i=0;i<22&&T.combo<n;i++)paso();
+  assert.equal(T.combo,n,f.d.id+' lado '+lado+' golpe '+n);
+  assert.ok(f.atk.confirmed);avanzar(c.G.stop);
+ }
+ conectar(H,1);paso(U);assert.ok(!f.ground);
+ conectar(L,2);paso(U);assert.equal(f.dj,0);assert.equal(T.jcU,1);
+ conectar(L,3);conectar(L,4);conectar(H,5);
+ assert.equal(f.atk.k,'jH');assert.ok(o.vy>0);
+ avanzar(90);assert.equal(T.combo,0);assert.equal(T.jcU,0);assert.equal(o.st,'idle');
+}
+console.log('Extensión aérea en los dos lados y los seis personajes OK')
+for(const limite of ['total','aire']){
+ const [f,o]=pelea(),[T,O]=c.G.T;
+ T.combo=limite==='total'?21:8;
+ Object.assign(o,{st:'hit',stun:999,ground:limite==='total',launched:limite==='aire',jug:8,y:limite==='total'?452:320});
+ f.st='rushing';c.G.rush={T,O,f,o,t:0,lv:3};
+ avanzar(200);assert.equal(c.G.rush,null);assert.equal(o.st,'idle');assert.equal(T.combo,0);
+}
+{
+ const [f,o]=pelea(),[T,O]=c.G.T;
+ T.combo=22;Object.assign(o,{st:'hit',stun:0});
+ const hp=o.hp;assert.equal(c.applyHit(T,O,100,{dir:1}),0);assert.equal(o.hp,hp);
+ avanzar(4);assert.equal(o.st,'idle');
+}
+{
+ const [f,o]=pelea(),T=c.G.T[0];f.x=680;o.x=760;
+ paso('KeyF','KeyH');for(let i=0;i<24&&!T.sdU;i++)paso();
+ assert.equal(T.sdU,1);avanzar(c.G.stop);
+ const ataque=f.atk;paso('KeyF','KeyH');assert.equal(f.atk,ataque);
+ avanzar(110);assert.equal(T.sdU,0);
+}
+for(const sup of [false,true]){
+ let anterior=1;
+ for(let i=0;i<22;i++){
+  const escala=c.comboScale(i,sup);assert.ok(escala<=anterior);
+  if(i<6)assert.equal(escala,1-i*.07);
+  anterior=escala;
+ }
+ assert.equal(anterior,sup?.6:.3);
+}
+console.log('Topes, recuperación de súper, límite de súper dash y daño OK')
+// El salto pulsado durante la pausa de impacto se conserva en la simulación en línea.
+function comboEnLinea(){
+ const [f,o]=pelea('online');f.x=680;o.x=760;
+ const T=c.G.T[0],serie=[];
+ function cuadro(inp={}){c.NET.cur=[inp,{}];c.update();serie.push([c.hashG(),T.combo,T.jcU||0,f.dj||0])}
+ function hasta(n){for(let i=0;i<30&&T.combo<n;i++)cuadro();assert.equal(T.combo,n)}
+ cuadro({h:true});hasta(1);cuadro({up:true});while(c.G.stop)cuadro();cuadro();
+ cuadro({l:true});hasta(2);assert.ok(c.G.stop>0);cuadro({up:true});while(c.G.stop)cuadro();cuadro();
+ assert.equal(T.jcU,1);assert.equal(f.dj,0);cuadro({l:true});hasta(3);
+ return serie;
+}
+assert.deepEqual(comboEnLinea(),comboEnLinea());
+for(const motivo of ['bloqueo','sin salto','ya usado']){
+ const [f,o]=pelea(),T=c.G.T[0];f.x=680;o.x=760;
+ Object.assign(f,{ground:false,y:340,dj:motivo==='sin salto'?0:1});
+ Object.assign(o,{ground:false,y:340});
+ if(motivo==='ya usado'){T.jcU=1;o.st='hit';o.stun=30;o.launched=true}
+ const entrada=()=>paso(...(motivo==='bloqueo'?['ArrowRight']:[]));
+ paso('KeyF','ArrowRight');for(let i=0;i<12&&!c.G.stop;i++)entrada();
+ assert.ok(c.G.stop>0);if(motivo==='bloqueo')assert.ok(o.bst>0);
+ const a=f.atk;avanzar(c.G.stop);paso('KeyW');assert.equal(f.atk,a);
+}
+console.log('Pausa de impacto y restricciones del salto de combo OK')
