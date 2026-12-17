@@ -4,6 +4,25 @@ const handlers={},stub=new Proxy(function(){},{get:(o,k)=>k===Symbol.iterator?fu
 let ctx={window:null,document:stub,Image:stub,performance,console,navigator:stub,location:stub,matchMedia:stub,requestAnimationFrame:stub,setInterval:stub,setTimeout:stub,addEventListener:(n,f)=>handlers[n]=f};ctx.window=ctx;
 vm.runInNewContext(src.replace('window.__cm={','window.__cm={vista2D,impactFX,update,R,applyHit,comboScale,upRush,meleeBox,hurtBox,melee,startSp,drawTrainingBoxes,'),ctx);
 const c=ctx.__cm;
+// node test.cjs --balance 128 0  (semillas por cruce y desplazamiento inicial)
+// La semilla se fija exclusivamente en el entorno de pruebas.
+if(process.argv[2]==='--balance'){
+// Muestra orientativa. Repetir cada cruce con los lados invertidos.
+const rounds=Number(process.argv[3]||128),wins=c.R.map(()=>0),matrix=c.R.map(()=>c.R.map(()=>0));
+let seed=1,draws=0;
+ctx.Math=Object.create(Math);ctx.Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+for(let i=0;i<c.R.length;i++)for(let j=i+1;j<c.R.length;j++)for(let n=0;n<rounds;n++)for(const [a,b] of [[i,j],[j,i]]){
+ seed=2026+(n+Number(process.argv[4]||0))*113+i*71+j*31;
+ c.down.clear();Object.assign(c.S,{mode:'2p',diff:1,sound:false,classic:true,picks:[[a],[b]],ast:[{},{}]});c.start();
+ const g=c.G;g.intro=0;g.T.forEach(t=>t.ai=true);
+ for(let fc=0;!g.over&&fc<16000;fc++)c.update();
+ assert.ok(g.over);const w=g.over.w;
+ if(w===0||w===1){wins[w?b:a]++;matrix[w?b:a][w?a:b]++}else draws++;
+}
+console.table(c.R.map((d,i)=>({luchador:d.n,victorias:wins[i],porcentaje:(100*wins[i]/(2*rounds*(c.R.length-1))).toFixed(2)})));
+console.log({rounds,draws,wins,matrix});
+return;
+}
 for(let mode of ['1p','2p','train']){
  Object.assign(c.S,{mode,picks:[[0,1,2],[3,4,5]],sound:false,classic:true});c.start();
  for(let i=0;i<300;i++)c.update();
@@ -404,3 +423,45 @@ for(const cam of [0,240,480])for(const altura of [170,300,452])for(const [izq,de
  c.impactFX(700,375,1,'ko');c.trainReset();assert.equal(g.impacts.length,0);
 }
 console.log(vistas,'encuadres, cámara estable y limpieza de efectos OK')
+
+// Cada proyectil básico debe salir delante del atacante y conectar también a quemarropa.
+for(const id of [0,1,2,4,5])for(const lado of [0,1])for(const dist of [55,80,160,320]){
+ const par=pelea('2p',id),o=par[1-lado],hp=o.hp;
+ par[0].x=720-dist/2;par[1].x=720+dist/2;
+ paso(lado?'KeyL':'KeyH');avanzar(80);
+ assert.ok(o.hp<hp,c.R[id].id+' a '+dist);
+ assert.equal(c.G.T[lado].lc,1);
+}
+for(const sup of [false,true]){
+ const [f,o]=pelea();const [T,O]=c.G.T;
+ c.applyHit(T,O,100,{dir:1,sup});
+ assert.equal(T.meter,sup?5:20);assert.equal(O.meter,10);
+ assert.equal(o.hp,o.d.hp-100);
+}
+console.log('40 disparos a distintas distancias y ganancia de energía OK')
+if(process.argv[2]==='--equipos')
+// Dos equipos complementarios por combinación, con los lados invertidos.
+{
+ const mathAnterior=ctx.Math;
+ let semilla=0,partidas=0;
+ ctx.Math=Object.create(Math);
+ ctx.Math.random=()=>((semilla=(Math.imul(semilla,1664525)+1013904223)>>>0)/4294967296);
+ for(let i=1;i<5;i++)for(let j=i+1;j<6;j++){
+  const a=[0,i,j],b=[0,1,2,3,4,5].filter(k=>!a.includes(k));
+  for(let n=0;n<3;n++){
+   for(const picks of [[a,b],[b,a]]){
+    semilla=i*1000+j*10+n;c.down.clear();
+    Object.assign(c.S,{mode:'2p',diff:1,sound:false,classic:true,picks,ast:[{},{}]});c.start();
+    const g=c.G;g.intro=0;g.T.forEach(t=>t.ai=true);
+    for(let fc=0;!g.over&&fc<20000;fc++)c.update();
+    assert.ok(g.over);for(const t of g.T)for(const f of t.m){
+     assert.ok(Number.isFinite(f.x+f.y+f.hp));assert.ok(f.hp>=0&&f.hp<=f.d.hp+1e-6)
+    }
+    partidas++;
+   }
+   a.push(a.shift());b.push(b.shift());
+  }
+ }
+ if(mathAnterior)ctx.Math=mathAnterior;else delete ctx.Math;
+ console.log(partidas,'combates completos 3 contra 3 OK');
+}
