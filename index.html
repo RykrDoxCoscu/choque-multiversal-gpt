@@ -182,11 +182,11 @@ ul{padding-left:1.1em;margin:0}li{margin:0 0 8px}
         <tr><td>Escapar de un agarre</td><td colspan="2">Pulsa ligero + fuerte justo al ser agarrado</td></tr>
         <tr><td>Desvanecer (1 barra): aparece detrás del rival</td><td><kbd>G</kbd>+<kbd>H</kbd></td><td><kbd>K</kbd>+<kbd>L</kbd></td></tr>
         <tr><td>Súper dash: vuela hacia el rival, atraviesa proyectiles</td><td><kbd>F</kbd>+<kbd>H</kbd></td><td><kbd>J</kbd>+<kbd>L</kbd></td></tr>
-        <tr><td>Asistencia 1 / 2</td><td><kbd>R</kbd> / <kbd>Y</kbd></td><td><kbd>U</kbd> / <kbd>O</kbd></td></tr>
+        <tr><td>Asistencia 1 / 2 (pulsa y suelta)</td><td><kbd>R</kbd> / <kbd>Y</kbd></td><td><kbd>U</kbd> / <kbd>O</kbd></td></tr>
         <tr><td>Contraataque de guardia (1 barra)</td><td colspan="2">Asistencia mientras bloqueas: tu compañero entra y aparta al rival</td></tr>
-        <tr><td>Relevo de súper (1 barra)</td><td colspan="2">Asistencia durante tu súper: el compañero entra con la suya</td></tr>
+        <tr><td>Relevo de súper</td><td colspan="2">Tras conectar un súper de nivel 1, pulsa asistencia para enlazar otro (1 barra) o abajo + asistencia para cerrar con nivel 3 (3 barras). Cada luchador participa una vez.</td></tr>
         <tr><td>Furia (una vez por pelea)</td><td><kbd>R</kbd>+<kbd>Y</kbd></td><td><kbd>U</kbd>+<kbd>O</kbd></td></tr>
-        <tr><td>Cambiar luchador</td><td colspan="2">Mantén pulsada la asistencia de ese luchador</td></tr>
+        <tr><td>Cambiar luchador</td><td colspan="2">Mantén asistencia 16 cuadros. Durante un combo confirmado, el relevo entra en la posición del atacante. Recarga de cambio: 3 segundos.</td></tr>
         <tr><td>Pausa</td><td colspan="2"><kbd>Esc</kbd> o <kbd>P</kbd></td></tr>
       </tbody>
     </table>
@@ -512,19 +512,46 @@ function startSp(T,f,o,kind){
  f.atk=Object.assign({k:'S',r:3,t:0,hit:false},A);hist(T,(kind==='S'?'':kind==='6S'?'Adelante + ':'Abajo + ')+'especial: '+m.n);
 }
 function spawnProj(T,f,k,x,y,face,ex){const p=SPEC[k],fc=face??f.face;G.pr.push(Object.assign({k,own:f.d.id,side:T.side,T,x:x??f.x+fc*(f.d.pox||40*f.d.s),y:p.ground?GY-16:(y??f.y-(f.d.poy||96*f.d.s)),vx:fc*p.v,vy:0,r:p.r,dmg:p.dmg*f.d.pow,stun:p.stun,frz:p.frz,col:f.d.spc,ground:p.ground,life:160,ret:p.ret,src:f,bt:0},ex||{}));snd('proj')}
-function startSuper(T,f,lv){T.meter-=100*lv;f.atk=null;f.st='cast';f.vx=0;f.crouch=false;G.cine={t:lv===3?72:46,T,f,lv};snd('super');hist(T,lv===3?'Súper nivel 3: '+f.d.sun3:'Súper: '+f.d.sun)}
+function startSuper(T,f,lv,relay=false){if(!relay)T.superMask=1<<T.a;T.meter-=100*lv;f.atk=null;f.st='cast';f.vx=0;f.crouch=false;G.cine={t:lv===3?72:46,T,f,lv};snd('super');hist(T,lv===3?'Súper nivel 3: '+f.d.sun3:'Súper: '+f.d.sun)}
 function execSuper(C){const f=C.f;if(f.st==='ko')return;if(f.d.su==='beam'){G.beam={T:C.T,f,t:0,lv:C.lv};f.st='cast'}else{const hz=f.d.id==='huaso'&&C.lv===3;f.atk={k:'R',r:3,t:0,su:hz?14:2,ac:hz?34:24,re:20,rng:hz?90:70,move:hz?17:15,rushS:1,lv:C.lv,dmg:0,hit:false,horse:hz};f.st='atk'}}
 function startVan(T,f){T.meter-=100;f.atk={k:'V',r:3,t:0,su:10,ac:5,re:14,tele:1,van:1,rng:84,dmg:80*f.d.pow,kb:9,wb:1,stun:44,hit:false};f.st='atk';f.crouch=false;burst(f.x,f.y-70,'#ffffff',12,4);hist(T,'Desvanecer')}
 function startSD(T,f){f.atk={k:'SD',r:2,t:0,su:6,ac:40,re:12,sd:1,rng:70,dmg:55*f.d.pow,kb:2,stun:32,aa:1,launch:1,hit:false};f.st='atk';f.crouch=false;hist(T,'Súper dash')}
 function startThrow(T,f,back){f.atk={k:'T',r:3,t:0,su:3,ac:3,re:22,thr:1,back,noHit:1,hit:false};f.st='atk';f.vx=0;f.crouch=false;hist(T,back?'Agarre hacia atrás':'Agarre')}
 function startSpark(T,f,o){const alive=bench(T).length;T.sparkUsed=true;T.spark=[600,420,300][alive];G.stop=20;f.inv=24;G.shake=12;burst(f.x,f.y-80,'#ffcf3a',24,7);pop('¡Furia!',f.x,f.y-220,'#ffcf3a',30);snd('super');if(Math.abs(o.x-f.x)<140&&o.st!=='hit')o.vx=(o.x>f.x?1:-1)*9;hist(T,'Furia')}
 const bench=T=>T.m.map((m,i)=>i).filter(i=>i!==T.a&&T.m[i].hp>0);
-function doTag(T,n){const i=bench(T)[n-1];if(i===undefined)return false;const old=act(T),k=G.as.findIndex(a=>a.f===T.m[i]);let x=old.x;if(k>=0){x=G.as[k].x;G.as.splice(k,1)}T.tagCD=180;enter(T,i,x);pop('¡Cambio!',old.x,old.y-170,'#ffcf3a',24);snd('tag');hist(T,'Cambio a '+T.m[i].d.sn);return true}
-function enter(T,n,x){T.dashBuf=null;const m=T.m[n];T.a=n;clearDefense(m);Object.assign(m,{x,y:GY-220,vx:0,vy:8,ground:true,st:'enter',atk:null,stun:0,bst:0,inv:30,launched:false,wb:0,crouch:false,guard:false,face:T.side?-1:1});m.ground=false}
-function dhc(T,f,n){const i=bench(T)[n-1];if(i===undefined)return false;const O=G.T[1-T.side],o=act(O),m=T.m[i];if(G.rush){o.stun=40;G.rush=null}G.beam=null;f.st='idle';f.atk=null;T.a=i;Object.assign(m,{x:clampX(f.x-f.face*30),y:GY,ground:true,vx:0,vy:0,st:'idle',face:f.face,atk:null,stun:0,bst:0,inv:0,crouch:false,guard:false});o.stun=Math.max(o.stun,90);pop('¡Relevo!',m.x,m.y-220,'#ffcf3a',26);hist(T,'Relevo de súper');startSuper(T,m,1);return true}
-function callAssist(T,f,n,gc){const i=bench(T)[n-1];if(i===undefined)return;const m=T.m[i];if(m.asCD>0||G.as.some(a=>a.f===m))return;
+const TAG_HOLD=16,TAG_CD=180,ASSIST_CD=320,GUARD_CD=420;
+function onStage(m){return G.as.some(a=>a.f===m)}
+function resetRelay(T){
+ T.ap=T.buf=T.cb=T.dashBuf=null;T.pt={};T.ub=0;T.hold={};T.dnF=-99;
+}
+function doTag(T,n){
+ const i=bench(T)[n-1],old=act(T),m=T.m[i],o=act(G.T[1-T.side]);
+ if(!m||T.tagCD>0||onStage(m))return false;
+ // Solo un impacto confirmado permite cancelar la recuperación con un relevo.
+ const link=T.combo>0&&o.st==='hit'&&o.stun>0&&!comboLimit(T,o)&&(!old.atk||old.atk.confirmed);
+ if(old.atk&&!link)return false;
+ old.atk=null;old.st='idle';T.tagCD=TAG_CD;
+ enter(T,i,old.x);
+ if(link){
+  Object.assign(m,{st:'idle',y:old.y,ground:old.ground,vy:0,inv:0,face:old.face,dj:old.dj,adash:old.adash});
+ }
+ pop(link?'¡Relevo de combo!':'¡Cambio!',old.x,old.y-170,'#ffcf3a',24);
+ snd('tag');hist(T,'Cambio a '+m.d.sn);return true
+}
+function enter(T,n,x){resetRelay(T);const m=T.m[n];T.a=n;clearDefense(m);G.as=G.as.filter(a=>a.f!==m);Object.assign(m,{chain:0,seq:"",jug:0,blocking:false,frz:0,x,y:GY-220,vx:0,vy:8,ground:true,st:'enter',atk:null,stun:0,bst:0,inv:30,launched:false,wb:0,crouch:false,guard:false,face:T.side?-1:1});m.ground=false}
+function dhc(T,f,n,lv,Q){
+ const i=bench(T)[n-1],m=T.m[i],o=act(G.T[1-T.side]);
+ if(!m||onStage(m)||!Q.confirmed||Q.lv!==1||T.meter<100*lv||(T.superMask&(1<<i)))return false;
+ if(o.st!=='hit'||o.stun<=0||comboLimit(T,o))return false;
+ if(Q===G.rush){G.rush=null;o.stun=Math.min(o.stun,24)}else G.beam=null;
+ f.st='idle';f.atk=null;T.superMask|=1<<i;T.tagCD=TAG_CD;
+ enter(T,i,clampX(f.x-f.face*30));
+ Object.assign(m,{y:GY,ground:true,vy:0,st:'idle',face:f.face,inv:0,dj:1,adash:1});
+ pop('¡Relevo!',m.x,m.y-220,'#ffcf3a',26);hist(T,'Relevo de súper');startSuper(T,m,lv,true);return true
+}
+function callAssist(T,f,n,gc){const i=bench(T)[n-1];if(i===undefined)return;const m=T.m[i];if(m.asCD>0||onStage(m)||(gc&&(T.meter<100||f.bst<=0)))return;
  if(gc){T.meter-=100;f.bst=0;pop('¡Contraataque!',f.x,f.y-220,'#7dff9a',22)}
- m.asCD=gc?420:320;G.as.push({T,side:T.side,f:m,x:clampX(gc?f.x+f.face*10:f.x-f.face*60),y:GY-200,vy:0,face:f.face,t:gc?7:0,rush:0,hit:0,gc,ty:gc?{t:'rush'}:m.d['as'+m.ast]});snd('tag');hist(T,(gc?'Contraataque: ':'Asistencia: ')+m.d.sn)}
+ m.asCD=gc?GUARD_CD:ASSIST_CD;G.as.push({T,side:T.side,f:m,x:clampX(gc?f.x+f.face*10:f.x-f.face*60),y:GY-200,vy:0,face:f.face,t:gc?7:0,rush:0,hit:0,gc,ty:gc?{t:'rush'}:m.d['as'+m.ast]});snd('tag');hist(T,(gc?'Contraataque: ':'Asistencia: ')+m.d.sn)}
 
 /* ---------- entradas ---------- */
 const KM=[{left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',l:'KeyF',h:'KeyG',s:'KeyH',su:'KeyT',a1:'KeyR',a2:'KeyY',dash:'KeyV',ta:'KeyE'},{left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',l:'KeyJ',h:'KeyK',s:'KeyL',su:'KeyI',a1:'KeyU',a2:'KeyO',dash:'KeyM',ta:'KeyN'}];
@@ -577,7 +604,7 @@ function edges(T,pr,inp){
   if(k==='l'||k==='h'||k==='s'){const c=k==='l'?(rc('h')?'throw':rc('s')?'sd':0):k==='h'?(rc('l')?'throw':rc('s')?'van':0):(rc('h')?'van':rc('l')?'sd':0);
    if(c){T.cb={c,t:10,back:rel<0};T.buf=null;T.pt={};continue}T.buf={k,t:9,f:fc,rel,low}}
   else if(k==='su')T.buf={k,t:9,f:fc-2,low};
-  else if(k==='a1'||k==='a2'){if(rc(k==='a1'?'a2':'a1')&&!T.sparkUsed){T.cb={c:'spark',t:10};T.ap=null;T.pt={};continue}T.ap={n:k==='a1'?1:2,f:fc}}
+  else if(k==='a1'||k==='a2'){if(rc(k==='a1'?'a2':'a1')&&!T.sparkUsed){T.cb={c:'spark',t:10};T.ap=null;T.pt={};continue}T.ap={n:k==='a1'?1:2,f:fc,low,guard:f0.bst>0,owner:T.a,age:0}}
   else if(k==='up')T.ub=12;
   T.pt[k]=fc}}
 function poll(T){const inp=readIn(T.side),pr={};for(const k in inp)if(inp[k]&&!T.prev[k])pr[k]=true;T.prev=inp;T.inp=inp;T.prq=Object.assign(T.prq||{},pr);edges(T,pr,inp)}
@@ -586,13 +613,18 @@ function control(T){
  const f=act(T),O=G.T[1-T.side],o=act(O);
  let inp,pr={};
  if(T.ai||T.dummy){inp=T.dummy?dummyIn(T,f,o):ai(T,f,o);for(const k in inp)pr[k]=inp[k]&&!T.prev[k];T.prev=inp;edges(T,pr,inp)}else{inp=T.inp||{};pr=T.prq||{};T.prq={}}
- if(T.buf&&--T.buf.t<0)T.buf=null;if(T.cb&&--T.cb.t<0)T.cb=null;if(T.ap&&G.fc-T.ap.f>12)T.ap=null;
+ if(T.buf&&--T.buf.t<0)T.buf=null;if(T.cb&&--T.cb.t<0)T.cb=null;if(T.ap&&(T.ap.owner!==T.a||++T.ap.age>TAG_HOLD+2))T.ap=null;
  // El dash admite cuatro cuadros de anticipación sin cancelar la recuperación.
  if(T.dashBuf&&--T.dashBuf.t<0)T.dashBuf=null;
  if(T.ub>0&&!pr.up)T.ub--;
  for(const n of[1,2])T.hold[n]=inp['a'+n]?(T.hold[n]||0)+1:0;
  if(G.grab&&G.grab.o===f){if(T.cb&&T.cb.c==='throw'&&G.grab.t<14){T.cb=null;const Q=G.grab;G.grab=null;Q.f.st='idle';f.st='idle';f.stun=0;Q.f.vx=-Q.f.face*7;f.vx=Q.f.face*7;burst((f.x+Q.f.x)/2,f.y-90,'#ffffff',12,5);pop('¡Escape!',f.x,f.y-200,'#6ff6ff',22);snd('block')}return}
- if(T.ap&&T.meter>=100&&((f.st==='cast'&&G.beam&&G.beam.f===f)||(f.st==='rushing'&&G.rush&&G.rush.f===f))){const n=T.ap.n;T.ap=null;if(dhc(T,f,n))return}
+ const superActivo=f.st==='cast'&&G.beam?.f===f?G.beam:f.st==='rushing'&&G.rush?.f===f?G.rush:null;
+ if(T.ap&&superActivo){
+  const p=T.ap;T.ap=null;
+  if(dhc(T,f,p.n,p.low?3:1,superActivo))return
+ }
+ if(f.st==='hit'||f.stun>0||['ko','enter','down','grab'].includes(f.st))T.ap=null;
  if(['ko','enter','down','rushing','cast','grab'].includes(f.st)){f.guard=f.blocking=f.crouch=false;return}
  if(canTurn(f))f.face=o.x>=f.x?1:-1;
  const dir=(inp.right?1:0)-(inp.left?1:0),fwd=dir!==0&&dir===f.face,back=dir!==0&&dir===-f.face,a=f.atk,stunned=f.stun>0||f.st==='hit';
@@ -610,8 +642,14 @@ function control(T){
   }
  }
  if(T.cb&&T.cb.c==='spark'&&!stunned){T.cb=null;return startSpark(T,f,o)}
- if(T.ap&&G.fc-T.ap.f>=2){const n=T.ap.n;if(f.bst>0&&T.meter>=100){T.ap=null;callAssist(T,f,n,1)}else if(!stunned&&f.bst<=0){T.ap=null;callAssist(T,f,n)}}
- if(!stunned&&f.bst<=0){for(const n of[1,2])if(T.hold[n]===16&&T.tagCD<=0&&!a&&doTag(T,n))return;if(inp.tagNow&&T.tagCD<=0&&!a&&doTag(T,1))return}
+ // Una pulsación llama al compañero al soltar. Mantener reserva el cambio sin gastar asistencia.
+ if(T.ap&&G.fc-T.ap.f>=2){
+  const p=T.ap,n=p.n;
+  if(p.guard||f.bst>0){T.ap=null;if(f.bst>0)callAssist(T,f,n,1)}
+  else if(T.hold[n]>=TAG_HOLD){T.ap=null;if(!stunned&&doTag(T,n))return}
+  else if(!inp['a'+n]||T.ai||T.dummy){T.ap=null;if(!stunned)callAssist(T,f,n)}
+ }
+ if(!stunned&&f.bst<=0&&inp.tagNow&&!a&&doTag(T,1))return;
  const free=!stunned&&f.bst<=0&&!a&&f.st!=='dash',sp=T.spark>0;
  f.guard=(free||f.bst>0)&&back;
  f.crouch=f.ground&&!!inp.down&&(free||f.bst>0||!!(a&&a.cr));
@@ -749,11 +787,11 @@ function upGrab(){const Q=G.grab;Q.t++;const{f,o}=Q;o.x=clampX(f.x+f.face*44*f.d
  if(Q.t>=22){G.grab=null;f.st='idle';o.stun=0;let dir=f.face;if(Q.back){o.x=clampX(f.x-f.face*44*f.d.s);dir=-f.face;f.face=-f.face}applyHit(Q.T,Q.O,90*f.d.pow,{unb:1,kb:6,stun:30,dir,tk:1,heavy:1})}}
 function on0(a){return a.t>=a.su&&a.t<a.su+a.ac}
 function upRush(){const Q=G.rush;Q.t++;const{f,o}=Q,l3=Q.lv===3,n=l3?70:45,st=l3?4:5;const hz=l3&&f.d.id==='huaso';f.x=o.x-f.face*(hz&&Q.t<20?92:52)*f.d.s;f.y=o.y;if(hz&&Q.t===20){burst(f.x,f.y-20,'#d8c3a0',18,4);burst(f.x,f.y-80,'#ffffff',8,3)}
- if(Q.t%st===0&&Q.t<n)applyHit(Q.T,Q.O,(l3?26:22)*f.d.pow,{stun:999,kb:0,dir:f.face,unb:1,sup:1,col:f.d.suc});
+ if(Q.t%st===0&&Q.t<n)Q.confirmed=applyHit(Q.T,Q.O,(l3?26:22)*f.d.pow,{stun:999,kb:0,dir:f.face,unb:1,sup:1,col:f.d.suc})==='hit';
  if(G.rush&&Q.t>=n+7){o.stun=0;G.rush=null;f.st='idle';applyHit(Q.T,Q.O,(l3?170:90)*f.d.pow,{kb:9,stun:30,dir:f.face,launch:1,unb:1,heavy:1,sup:1,col:f.d.suc})}}
 function upBeam(){const B=G.beam;B.t++;const f=B.f,O=G.T[1-B.T.side],o=act(O),s=f.d.s,x0=f.x+f.face*40*s,yc=f.y-96*s,l3=B.lv===3,end=l3?84:54,hh=l3?52:34;
  if(f.st==='ko'){G.beam=null;return}
- if(B.t%(l3?5:6)===0&&B.t<=end){const inX=f.face>0?o.x>x0-20:o.x<x0+20,inY=o.y-hgt(o)<yc+hh&&o.y>yc-hh;if(inX&&inY){const fin=B.t>=end-(l3?4:0)&&B.t>=end-5;applyHit(B.T,O,(fin?(l3?170:70):(l3?26:22))*f.d.pow,{kb:fin?10:1.2,stun:fin?30:14,dir:f.face,col:f.d.suc,heavy:fin,launch:fin,sup:1})}}
+ if(B.t%(l3?5:6)===0&&B.t<=end){const inX=f.face>0?o.x>x0-20:o.x<x0+20,inY=o.y-hgt(o)<yc+hh&&o.y>yc-hh;if(inX&&inY){const fin=B.t>=end-(l3?4:0)&&B.t>=end-5;B.confirmed=applyHit(B.T,O,(fin?(l3?170:70):(l3?26:22))*f.d.pow,{kb:fin?10:1.2,stun:fin?30:14,dir:f.face,col:f.d.suc,heavy:fin,launch:fin,sup:1})==='hit'}}
  G.shake=Math.max(G.shake,l3?5:3);if(B.t>end+6){f.st='idle';G.beam=null}}
 function lassoHome(p){const f=p.src;if(!f)return null;if(p.asst){const a=G.as.find(a=>a.f===f);return a?{x:a.x+(a.face||1)*20,y:a.y-90*f.d.s}:null}if(f.st==='ko')return null;return{x:f.x+f.face*22*f.d.s,y:f.y-(f.d.poy||96*f.d.s)}}
 function upProj(){
@@ -782,7 +820,7 @@ function upAssists(){for(const a of G.as){a.t++;const O=G.T[1-a.side],o=act(O),d
 function nextUp(T){const n=T.m.findIndex(m=>m.hp>0);if(n<0){if(!G.over)G.over={w:1-T.side,t:0,why:'ko'};return}enter(T,n,clampX(G.cam+(T.side?W-140:140)));pop('¡Entra '+T.m[n].d.n+'!',G.cam+W/2,200,'#ffcf3a',28)}
 function timeUp(){const sc=T=>T.m.reduce((s,m)=>s+m.hp/m.d.hp,0)/T.m.length,a=sc(G.T[0]),b=sc(G.T[1]);G.over={w:a===b?-1:a>b?0:1,t:0,why:'time'}}
 function trainReset(){G.stop=0;G.cine=null;for(const T of G.T){
- Object.assign(T,{gbU:0,wbU:0,jcU:0,sdU:0,combo:0,cd:0,lc:0,lcd:0,ct:0,buf:null,cb:null,ap:null,pt:{},prq:{},hold:{},ub:0,dashBuf:null,dnF:-99,tagCD:0});
+ Object.assign(T,{superMask:0,gbU:0,wbU:0,jcU:0,sdU:0,combo:0,cd:0,lc:0,lcd:0,ct:0,buf:null,cb:null,ap:null,pt:{},prq:{},hold:{},ub:0,dashBuf:null,dnF:-99,tagCD:0});
  T.m.forEach((m,i)=>{clearDefense(m);m.hp=m.d.hp;m.red=0;m.asCD=0});const f=act(T);Object.assign(f,{x:STW/2+(T.side?80:-80),y:GY,waited:0,t:0,chain:0,seq:'',jug:0,frz:0,adash:1,dj:1,vx:0,vy:0,st:'idle',atk:null,stun:0,bst:0,ground:true,launched:false,wb:0,inv:0,spCD:0,crouch:false,guard:false,blocking:false});T.sparkUsed=false;T.spark=0}G.T[0].meter=S.tr.meter?MAXM:G.T[0].meter;G.cam=(STW-W)/2;G.pr=[];G.as=[];G.bo=[];G.beam=G.rush=G.grab=null}
 
 /* cámara: sigue el punto medio y no deja que los luchadores se separen más que la pantalla */
@@ -809,7 +847,7 @@ function update(){
  const a=act(G.T[0]),b=act(G.T[1]);
  if(a.st!=='ko'&&b.st!=='ko'&&!G.rush&&!G.grab&&Math.abs(a.y-b.y)<100){const dx=b.x-a.x,md=22*(a.d.s+b.d.s);if(Math.abs(dx)<md){const pu=(md-Math.abs(dx))/2*(dx>=0?1:-1);a.x=Math.max(30,Math.min(STW-30,a.x-pu));b.x=Math.max(30,Math.min(STW-30,b.x+pu))}}
  camera(a,b);
- for(const T of G.T){T.m.forEach((m,i)=>{if(i!==T.a&&m.hp>0&&m.red>0){const k=Math.min(m.red,.4);m.hp+=k;m.red-=k}});
+ for(const T of G.T){T.m.forEach((m,i)=>{if(i!==T.a&&m.hp>0&&m.red>0&&!onStage(m)){const k=Math.min(m.red,.4,Math.max(0,m.d.hp-m.hp));m.hp+=k;m.red-=k}});
   if(act(G.T[1-T.side]).st!=='hit'){T.combo=0;T.cd=0;T.gbU=T.wbU=T.jcU=T.sdU=0}
   const f=act(T);if(f.st==='ko'&&f.ground&&f.t>70&&!G.over)nextUp(T)}
  if(G.train){G.time=99;const busy=G.T.some(T=>T.combo>0)||G.T.some(T=>{const f=act(T);return f.st==='hit'||f.st==='down'||f.atk});G.idle=busy?0:G.idle+1;
@@ -993,7 +1031,8 @@ function hudText(){
   txt(f.d.n+(T.ai?' (CPU)':''),bx,22,10,'#ffffff',L?'left':'right');
   let i=0;T.m.forEach((m,k)=>{if(k===T.a)return;txt(m.hp>0?m.d.sn:'K.O.',L?24+i*128:W-24-i*128,92,8,m.hp>0?'#e8dcff':'#8a7aa8',L?'left':'right');i++});
   txt('x'+Math.floor(T.meter/100),L?268:W-268,H-14,12,'#ffffff',L?'left':'right');
-  bench(T).forEach((i,n)=>{const m=T.m[i],ok=m.asCD<=0;txt(`A${n+1} ${m.d.sn} ${ok?'lista':Math.ceil(m.asCD/60)}`,L?24:W-24,H-54+n*14,8,ok?'#7dff9a':'#9a8bb8',L?'left':'right')});
+  bench(T).forEach((i,n)=>{const m=T.m[i],out=onStage(m),ok=!out&&m.asCD<=0;txt(`${n+1}·${m.ast} ${m.d.sn} ${out?'en campo':ok?'lista':Math.ceil(m.asCD/60)+'s'}`,L?24:W-24,H-54+n*14,8,ok?'#7dff9a':'#9a8bb8',L?'left':'right')});
+  if(bench(T).length)txt(T.tagCD?'Cambio '+Math.ceil(T.tagCD/60)+'s':'Cambio listo',L?24:W-24,H-68,8,'#e8dcff',L?'left':'right');
   txt(T.sparkUsed?(T.spark>0?'FURIA '+Math.ceil(T.spark/60):'Furia usada'):'Furia lista',L?24:W-24,H-82,8,T.spark>0?'#ffcf3a':T.sparkUsed?'#6a5a88':'#ffcf3a',L?'left':'right');
   if(T.ct>0&&T.lc>1){cx.globalAlpha=Math.min(1,T.ct/20);txt(T.lc+' golpes',L?24:W-24,150,16,'#ffcf3a',L?'left':'right');txt(Math.round(T.lcd)+' daño',L?24:W-24,172,10,'#ffffff',L?'left':'right');cx.globalAlpha=1}}
  if(G.train&&!G.cine){const T=G.T[0];txt('ENTRENAMIENTO',W/2,80,9,'#7dff9a');txt('Último combo: '+T.lc+' golpes · '+Math.round(T.lcd)+' daño',W/2,98,8,'#ffffff');T.hist.forEach((h,i)=>{cx.globalAlpha=1-i*.09;txt(h,24,200+i*16,8,i?'#cbbbe6':'#ffffff','left')});cx.globalAlpha=1}
@@ -1130,7 +1169,7 @@ function peerRoomApi(){
    onPeers(f,l){cb=f;lost=l;setTimeout(emit,0)},
    leave(){dead=true;try{peer.destroy()}catch(e){}return Promise.resolve()}}}}}
 const IN_CLAUDE=!!(window.claude&&typeof claude.use==='function');
-const NK=['left','right','up','down','l','h','s','su','a1','a2','dash','ta'],NETV='cm-net-9';
+const NK=['left','right','up','down','l','h','s','su','a1','a2','dash','ta'],NETV='cm-net-10';
 const NET={rm:null,room:null,code:'',side:0,me:'',opp:null,oppP:null,st:'off',gid:0,g:null,rtt:0,oppTs:0,lastEts:0,name:'',cur:[{},{}],uiKey:'',msg:'',busy:false,t0:0};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let RMP=null;
@@ -1176,7 +1215,7 @@ function netAuto(){const P=NET.oppP;if(!P||NET.st!=='rdy'||NET.g||P.v!==NETV)ret
 function startNet(gid,D,t0,a0,t1,a1){NET.gid=gid;NET.st='play';NET.msg='';
  const N={gid,D,sf:0,lf:D,rf:D-1,rack:D-1,loc:{},rem:{},ck:{},ckOut:null,stall:0,done:false,desync:false};for(let k=0;k<D;k++){N.loc[k]=0;N.rem[k]=0}
  NET.g=N;NET.cur=[decIn(0),decIn(0)];S.ast=[a0,a1];S.picks=[t0,t1];start()}
-function hashG(){let h=G.fc|0;const mix=v=>{h=Math.imul(h^(Math.round(v*1000)|0),16777619)>>>0};mix(G.time);for(const T of G.T){mix(T.a);mix(T.meter);for(const m of T.m){mix(m.stun);mix(m.inv);if(m.st==='down'){mix(m.t);mix(m.waited||0)}mix(m.reflect||0);mix(m.recoil||0);mix(m.hp);mix(m.x);mix(m.y);mix(m.vx);mix(m.vy)}}mix(G.pr.length);return h}
+function hashG(){let h=G.fc|0;const mix=v=>{h=Math.imul(h^(Math.round(v*1000)|0),16777619)>>>0};mix(G.time);for(const T of G.T){mix(T.a);mix(T.meter);mix(T.tagCD);mix(T.superMask||0);for(const m of T.m){mix(m.asCD);mix(m.red);mix(m.stun);mix(m.inv);if(m.st==='down'){mix(m.t);mix(m.waited||0)}mix(m.reflect||0);mix(m.recoil||0);mix(m.hp);mix(m.x);mix(m.y);mix(m.vx);mix(m.vy)}}mix(G.pr.length);return h}
 function netSend(){const N=NET.g;const s0=Math.max(N.rack+1,N.lf-300);let s='';for(let k=s0;k<N.lf;k++)s+=N.loc[k].toString(16).padStart(3,'0');
  pres({st:'play',gid:N.gid,s0,inp:s,ack:N.rf,ts:Math.round(performance.now()),ets:NET.oppTs,eh:Math.round(performance.now()-(NET.oppTsAt||0)),ck:N.ckOut})}
 function netTick(){const N=NET.g;if(!N||N.done)return;
