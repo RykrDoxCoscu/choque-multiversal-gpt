@@ -100,3 +100,64 @@ de colisión y tiempo del archivo intermedio no se aplican automáticamente
 a HATK, VAR214 ni al motor. No se generan retratos ni se modifica el roster.
 Las pruebas se realizaron exclusivamente con figuras geométricas sintéticas;
 no se convirtieron los paquetes de terceros auditados anteriormente.
+
+## Integración aislada con el motor 2D
+
+El adaptador de pruebas genera una copia HTML nueva junto al `index.html`:
+no escribe en el HTML principal, no cambia el roster original ni modifica
+la versión de producción. Añade un perfil de ensayo original de estadísticas
+provisionales, no un luchador terminado. La demo tiene distinta versión de
+protocolo de red para no mezclarla con la versión normal.
+
+La carpeta de entrada debe estar bajo la raíz del juego, contener los atlas
+HD/móviles y los JSON del conversor, y mapear explícitamente `idle`,
+`punch_light`, `special_236` y `special_214`. Los tres ataques deben tener
+arranque, fase de impacto con cajas y recuperación con tiempos finitos.
+Se validan límites de páginas y rectángulos, correspondencia HD/móvil,
+cajas y metadatos antes de generar la demo. Ante cambios en las firmas
+del motor, se detiene en lugar de aplicar sustituciones ambiguas.
+
+```sh
+python3 importaciones/integrar_atlas.py --index index.html --atlas resultado_original \
+  --salida demo_atlas.html --id sonda --recursos-propios
+python3 -m http.server 8000
+# Abrir demo_atlas.html en el servidor local, no index.html.
+```
+
+El perfil de ensayo usa los tiempos del motor y pondera la selección de cuadros
+según las duraciones AIR dentro de cada fase; no es una traducción exacta de
+todas las temporizaciones del juego fuente. El mismo selector alimenta el
+render y las cajas cuerpo a cuerpo: se prueban rectángulos múltiples reales
+sin rellenar el espacio entre ellos, con orientación según el lado y escala
+lógica del render del motor (0.5 × escala gráfica). Los cuadros vacíos de
+hurtbox usan la caja estándar en vez de otorgar invulnerabilidad implícita.
+La visualización de depuración usa las cajas importadas cuando están presentes.
+Acciones no suministradas conservan el respaldo procedural. Los efectos
+del luchador de prueba son propios/genéricos y sus parámetros no están balanceados.
+
+**Comprobación reproducible (17-12-2026):**
+
+```sh
+python3 -m unittest discover -s importaciones -p 'test_*.py' -v
+python3 importaciones/prueba_motor_atlas.py --index index.html
+```
+
+- 39 pruebas Python superadas (18 del auditor, 14 del conversor, 7 de integración).
+- 32 pruebas del JavaScript real del motor en Node VM usando DOM, Canvas e Image
+  simulados. Se genera únicamente una fixture geométrica sintética.
+- Seis especiales 236/214 L/M/H de la sonda: entrada por comandos, selección
+  de cuadro, daño y retorno a reposo. Se probaron cajas separadas, hueco sin
+  impacto, alcance y orientación izquierda.
+- Regresión de los 18 comandos 214 L/M/H de los seis originales: hash lógico
+  idéntico a la revisión base d6362e4 en cada secuencia controlada, con respaldo
+  procedural por ausencia de atlas originales en la fixture. No es una
+  validación visual ni de balance de esos 18 movimientos.
+- Igual hash local en simulaciones HD/móvil con entradas idénticas, y
+  comprobación de ejecución en entrenamiento y CPU. No es una prueba WebRTC.
+- No se pudo iniciar Chromium real en el entorno de prueba (faltaba el binario).
+  El aspecto real, los controles táctiles, el audio, la carga de arte original
+  y las partidas online siguen pendientes de comprobar.
+- Colisiones importadas: solo cuerpo a cuerpo del perfil de ensayo; no se han
+  adaptado proyectiles, asistencias, súper especiales, transformaciones ni
+  estados CNS. No se han integrado sprites de terceros ni nuevos luchadores
+  en el juego principal.
