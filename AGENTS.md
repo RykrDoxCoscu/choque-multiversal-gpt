@@ -5,11 +5,17 @@ para el navegador, hecho en HTML + JavaScript puro, sin compilador ni dependenci
 Lee esta guía completa antes de cambiar nada. El dueño del proyecto escribe en **español**:
 responde y escribe comentarios, textos del juego y mensajes de commit en español.
 
+## Visión y alcance
+
+Choque Multiverso es un juego de lucha crossover por equipos cuya referencia principal de jugabilidad es Dragon Ball FighterZ. Busca combate rápido, técnico y cinematográfico, con personajes de diferentes universos y personajes originales, mediante implementaciones propias.
+
+**Etapa 1 (activa): versión definitiva 2D.** Priorizar exclusivamente `index.html`, sprites y escenarios 2D. No desarrollar ni modificar las pruebas 2.5D salvo autorización expresa. Mantener la lógica de combate separable de la representación gráfica sin emprender reestructuraciones masivas innecesarias.
+
+**Etapa 2 (futura): 2.5D.** Comenzar únicamente después de validar la versión 2D y recibir aprobación del propietario. Reutilizar el motor de combate y conservar los experimentos existentes.
+
 ## Reglas del proyecto
 
-1. **Solo personajes y escenarios originales.** Nada de personajes, nombres, logos, música, niveles
-   o estilos copiados de juegos, cómics, películas o series existentes, aunque se renombren.
-   Los personajes actuales son creaciones propias del dueño (ver *Roster*).
+1. **Libertad creativa multiverso.** Se permiten personajes originales y de franquicias existentes, con sus habilidades y diseños de referencia. Identifica los recursos de terceros y verifica las licencias y permisos antes de distribuir públicamente o comercializar contenido protegido. Conserva una identidad propia para el juego.
 2. **El arte de los personajes es del dueño.** Los sprites de `sprites/` vienen de ilustraciones
    suyas. No los reemplaces por arte generado sin que él lo pida; si falta una animación, el juego
    usa un dibujo procedural de respaldo.
@@ -20,6 +26,47 @@ responde y escribe comentarios, textos del juego y mensajes de commit en españo
 5. **Sin pasos de compilación.** El juego se abre tal cual con GitHub Pages o un servidor estático
    (`python3 -m http.server`). No introduzcas bundlers, frameworks ni npm.
 6. Haz cambios pequeños y probados; explica qué cambiaste y cómo probarlo.
+
+## Objetivos funcionales de la etapa 1
+
+- Combate 3 contra 3, asistencias A/B, cambio de luchador y recargas independientes.
+- Combos automáticos y manuales, terrestres y aéreos; rebotes, agarres, bloqueos y contragolpes.
+- Evaluar e implementar equivalentes propios de Super Dash, Vanish, Reflect, Dragon Rush y encadenamiento de súper ataques (DHC), respetando el balance y el modo online.
+- Medidor de energía, súper nivel 1 y 3, Furia, transformaciones cuando correspondan y finales cinematográficos 2D.
+- Hitboxes y hurtboxes coherentes con los sprites; arranque, impacto y recuperación verificables; balance por arquetipos, no por poder canónico.
+- IA con dificultades, entrenamiento, multijugador local y online, teclado, controles táctiles y mandos.
+- Escenarios, HUD, menús, sonido y efectos 2D optimizados para PC y celular.
+
+Estos objetivos no certifican que las funciones estén implementadas. Auditar el código antes de asignar estados o introducir cambios. No sustituir mecánicas existentes sin evaluar su funcionamiento.
+
+## Flujo de trabajo y eficiencia
+
+- Leer esta guía y revisar únicamente los archivos relevantes antes de editar. Reutilizar código y recursos válidos; evitar regeneraciones y duplicaciones.
+- Agrupar cambios relacionados en tareas completas, con modificaciones pequeñas y comprobables. No introducir dependencias ni desarrollar 2.5D en paralelo.
+- Mantener un registro breve de avances, pruebas, errores y pendientes; distinguir implementado, probado y pendiente. No afirmar que una prueba se ejecutó si no se ejecutó.
+- Para personajes, conservar diseños aprobados y entregar recursos completos y verificados en un ZIP por personaje cuando se solicite un paquete. Usar cuadros fuente de 512 × 512 px transparentes, orientación a la derecha y escala/ancla coherentes; adaptar a los atlas WebP existentes sin perder calidad ni recortar efectos. Mantener atlas móviles y retratos coherentes.
+- No generar arte nuevo sin solicitud del propietario. No agregar movimientos innecesarios ni sustituir diseños aprobados.
+
+## Criterios de aceptación de la versión 2D
+
+Verificar con evidencia antes de declarar terminada la etapa:
+
+- [ ] Motor estable y fluido.
+- [ ] Mecánicas principales inspiradas en FighterZ.
+- [ ] Combate 3 vs. 3.
+- [ ] Asistencias y cambios funcionales.
+- [ ] Animaciones completas de los luchadores incluidos.
+- [ ] Especiales y súper ataques funcionales.
+- [ ] Hitboxes y daño sincronizados.
+- [ ] Balance competitivo.
+- [ ] IA funcional.
+- [ ] Multijugador online estable y determinista.
+- [ ] Compatibilidad PC y celulares.
+- [ ] Compatibilidad con mandos.
+- [ ] Interfaz y escenarios definitivos.
+- [ ] Pruebas integrales y corrección de errores.
+
+Probar regresiones en los cuatro modos existentes, incluyendo sincronización de `hashG` en partidas online cuando el entorno lo permita. Registrar limitaciones de prueba. La aprobación final corresponde al propietario.
 
 ## Archivos
 
@@ -89,7 +136,9 @@ menos compañeros te queden, recupera vida roja) y *golpe de contra*. La ayuda d
 Notación de movimientos al estilo de juegos de pelea: `6` = adelante, `4` = atrás, `2` = abajo
 (por ejemplo `6S` = adelante + especial, `2H` = abajo + fuerte, `jL` = ligero en el aire).
 
-## Roster actual
+## Roster documentado en la copia de referencia
+
+Verificar el roster real en `R` antes de modificarlo. La Tóxica Invaluable y Rocco Valiente son personajes trabajados posteriormente cuya integración no está confirmada en esta copia.
 
 | id | Nombre | Grupo | Idea |
 |---|---|---|---|
@@ -114,7 +163,7 @@ Notación de movimientos al estilo de juegos de pelea: `6` = adelante, `4` = atr
 
 ```
 python3 -m http.server 8000
-# abre http://localhost:8000/ (o /prueba-25d-completa.html para el modo 2.5D)
+# abre http://localhost:8000/ (versión 2D prioritaria)
 ```
 
 Para publicar: Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
