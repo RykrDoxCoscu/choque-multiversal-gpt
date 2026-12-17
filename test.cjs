@@ -2,7 +2,7 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 const src=fs.readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
 const handlers={},stub=new Proxy(function(){},{get:(o,k)=>k===Symbol.iterator?function*(){}:k===Symbol.toPrimitive?()=>0:k in o?o[k]:stub,apply:()=>stub,construct:()=>stub});
 let ctx={window:null,document:stub,Image:stub,performance,console,navigator:stub,location:stub,matchMedia:stub,requestAnimationFrame:stub,setInterval:stub,setTimeout:stub,addEventListener:(n,f)=>handlers[n]=f};ctx.window=ctx;
-vm.runInNewContext(src.replace('window.__cm={','window.__cm={update,R,applyHit,comboScale,upRush,meleeBox,hurtBox,melee,startSp,drawTrainingBoxes,'),ctx);
+vm.runInNewContext(src.replace('window.__cm={','window.__cm={vista2D,impactFX,update,R,applyHit,comboScale,upRush,meleeBox,hurtBox,melee,startSp,drawTrainingBoxes,'),ctx);
 const c=ctx.__cm;
 for(let mode of ['1p','2p','train']){
  Object.assign(c.S,{mode,picks:[[0,1,2],[3,4,5]],sound:false,classic:true});c.start();
@@ -377,3 +377,30 @@ function asistenciaRed(){
 }
 assert.deepEqual(asistenciaRed(),asistenciaRed());
 console.log('Relevos rechazados sin coste y extensión por asistencia en red simulada OK')
+
+// La cámara recorta solo espacio libre. Nunca cambia la simulación.
+let vistas=0;
+for(const cam of [0,240,480])for(const altura of [170,300,452])for(const [izq,der] of [[30,920],[100,860],[380,560],[30,200],[760,930]]){
+ const [a,b]=pelea();const g=c.G;g.cam=cam;a.x=cam+izq;b.x=cam+der;a.y=altura;b.y=452;
+ const antes=c.hashG();g.shake=16;
+ for(const lv of [1,3])for(let t=0;t<=(lv===3?72:46);t++){
+  g.cine={lv,t,f:a};const {z,x,y}=c.vista2D(g,false);
+  assert.ok(z>=1&&z<=1.281&&x<=0&&y<=0);
+  assert.ok(960*z+x>=959.999&&540*z+y>=539.999);
+  for(const f of [a,b]){
+   const px=(f.x-cam)*z+x;
+   assert.ok(px>=29.99&&px<=930.01&&f.y*z+y<=540);
+  }
+  vistas++;
+ }
+ assert.equal(c.hashG(),antes);assert.equal(c.vista2D(g,true).z,1);
+}
+{
+ const [a,b]=pelea('train');a.x=660;b.x=780;const g=c.G;
+ c.applyHit(...g.T,95,{dir:1,heavy:true});assert.equal(g.impacts[0].kind,'heavy');
+ assert.ok(c.vista2D(g,false).z>1);
+ for(let i=0;i<12;i++)c.impactFX(700,375,1,'light');
+ assert.equal(g.impacts.length,6);avanzar(21);assert.equal(g.impacts.length,0);
+ c.impactFX(700,375,1,'ko');c.trainReset();assert.equal(g.impacts.length,0);
+}
+console.log(vistas,'encuadres, cámara estable y limpieza de efectos OK')
