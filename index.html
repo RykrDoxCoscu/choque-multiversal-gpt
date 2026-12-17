@@ -476,8 +476,8 @@ function startSp(T,f,o,kind){
  else if(m.t==='tackle')A={su:8,ac:18,re:14,rng:66,dmg:92*pw,kb:9,stun:30,move:m.v||13,wb:m.wb,launch:m.launch};
  else if(m.t==='cut')A={su:6,ac:8,re:18,cut:1,box:'aa',rng:112,dmg:95*pw,kb:2,stun:36,launch:1,aa:1};
  else if(m.t==='wave')A={su:14,ac:1,re:22,wave:1,noHit:1};
- else if(m.t==='whip')A={su:12,ac:5,re:18,whip:1,rng:205,dmg:78*pw,kb:4,stun:24};
- else if(m.t==='hook')A={su:15,ac:6,re:22,hook:1,rng:245,dmg:86*pw,kb:2,stun:34,gb:1};
+ else if(m.t==='whip')A={su:12,ac:5,re:18,whip:1,dmg:78*pw,kb:4,stun:24};
+ else if(m.t==='hook')A={su:15,ac:6,re:22,hook:1,dmg:86*pw,kb:2,stun:34,gb:1};
  else if(m.t==='tele')A={su:16,ac:6,re:16,tele:1,rng:84,dmg:88*pw,kb:4,stun:30,launch:1};
  else A={su:3,ac:16,re:24,rise:1,rng:64,dmg:100*pw,kb:2,stun:36,launch:1,aa:1};
  f.atk=Object.assign({k:'S',r:3,t:0,hit:false},A);hist(T,(kind==='S'?'':kind==='6S'?'Adelante + ':'Abajo + ')+'especial: '+m.n);
@@ -594,12 +594,31 @@ function control(T){
 }
 
 /* ---------- física y golpes ---------- */
+// Unidades lógicas desde el ancla de los pies. Independientes de la carga y resolución del atlas.
+// [alcance, altura superior, altura inferior] para los cuadros activos 3 y 4 de Jeff.
+const cadenaJeff={whip:[[184,162,38],[210,116,62]],hook:[[195,94,45],[193,94,38]]};
+function hurtBox(f){
+ const w=24*f.d.s;
+ return {x1:f.x-w,x2:f.x+w,y1:f.y-hgt(f),y2:f.y};
+}
+function meleeBox(f,a){
+ if(!a||a.noHit||a.thr||a.t<a.su||a.t>=a.su+a.ac)return null;
+ const s=f.d.s;let x1=f.x,x2=f.x+f.face*(a.rng||70)*s,y1=f.y-138*s,y2=f.y-22*s;
+ if(a.box==='low'){y1=f.y-55*s;y2=f.y+6}else if(a.box==='aa'){y1=f.y-240*s;y2=f.y-20*s;x1=f.x-f.face*12*s}else if(a.box==='high'){y1=f.y-185*s;y2=f.y-70*s}
+ if(f.d.id==='jeff'&&(a.whip||a.hook)){
+  const fases=cadenaJeff[a.whip?'whip':'hook'];
+  const [reach,top,bottom]=at(fases,(a.t-a.su)/a.ac);
+  x2=f.x+f.face*reach;y1=f.y-top;y2=f.y-bottom;
+ }
+ if(x1>x2)[x1,x2]=[x2,x1];
+ return {x1,x2,y1,y2};
+}
+function contactBox(a,b){
+ return !!a&&a.x2>=b.x1&&a.x1<=b.x2&&a.y2>=b.y1&&a.y1<=b.y2;
+}
 function melee(T,f,a){
  const O=G.T[1-T.side],o=act(O);if(o.st==='ko'||o.inv>0)return;
- const s=f.d.s,so=o.d.s;let x1=f.x,x2=f.x+f.face*(a.rng||70)*s,y1=f.y-138*s,y2=f.y-22*s;
- if(a.box==='low'){y1=f.y-55*s;y2=f.y+6}else if(a.box==='aa'){y1=f.y-240*s;y2=f.y-20*s;x1=f.x-f.face*12*s}else if(a.box==='high'){y1=f.y-185*s;y2=f.y-70*s}
- if(x1>x2)[x1,x2]=[x2,x1];
- if(x2<o.x-24*so||x1>o.x+24*so||y2<o.y-hgt(o)||y1>o.y)return;
+ if(!contactBox(meleeBox(f,a),hurtBox(o)))return;
  a.hit=true;
  if(a.rushS){if(o.guard&&f.face===-o.face){applyHit(T,O,20,{kb:6,stun:14,dir:f.face});return}G.rush={T,O,f,o,t:0,lv:a.lv||1};f.st='rushing';f.atk=null;o.st='hit';o.stun=999;o.vx=0;o.atk=null;o.crouch=false;return}
  const wasG=o.ground,r=applyHit(T,O,a.dmg,{kb:a.kb,stun:a.stun,dir:f.face,launch:a.launch&&(f.ground||a.rise||a.sd),aa:a.aa,spike:a.spike,low:a.low,over:a.over,gb:a.gb,wb:a.wb,sweep:a.sweep,heavy:a.r>=2,col:a.k==='S'?f.d.spc:a.k==='V'?'#ffffff':null});
@@ -816,6 +835,23 @@ function smear(f,a,p){const k=f.d.s/2,fc=f.face,bx=f.x/2,by=f.y/2;lc.fillStyle='
  lc.globalAlpha=1}
 function portal(t,c0){for(let i=0;i<10;i++){const a=t*.02+i*.628;lc.fillStyle=i%2?'#ffffff':'#ffcf3a';lc.fillRect(c0+Math.cos(a)*68|0,74+Math.sin(a)*44|0,1,1)}}
 function star(x,y,r,col){lc.fillStyle=col;lc.fillRect(x-r,y,2*r+1,1);lc.fillRect(x,y-r,1,2*r+1);const q=Math.round(r*.55);for(let i=1;i<=q;i++){lc.fillRect(x+i,y+i,1,1);lc.fillRect(x-i,y-i,1,1);lc.fillRect(x+i,y-i,1,1);lc.fillRect(x-i,y+i,1,1)}lc.fillStyle='#fff';lc.fillRect(x-1,y-1,3,3)}
+// La superposición se dibuja en el espacio del escenario, antes de retirar la cámara.
+function drawTrainingBoxes(){
+ function rect(b,color){
+  if(!b)return;
+  const x=b.x1/2,y=b.y1/2,w=(b.x2-b.x1)/2,h=(b.y2-b.y1)/2;
+  lc.fillStyle=color+'33';lc.fillRect(x,y,w,h);
+  lc.strokeStyle=color;lc.strokeRect(x,y,w,h);
+ }
+ lc.save();lc.lineWidth=1;
+ for(const T of G.T){
+  const f=act(T);
+  if(f.st==='ko')continue;
+  rect(hurtBox(f),f.inv>0?'#ffe354':'#39e6ff');
+  if(!f.atk?.hit||G.stop>0)rect(meleeBox(f,f.atk),'#ff4056');
+ }
+ lc.restore();
+}
 function render(){
  const t=G?G.fc:Math.floor(performance.now()/16.7);
  lc=cx;cx.setTransform(4,0,0,4,0,0);cx.imageSmoothingEnabled=false;
@@ -851,6 +887,7 @@ function render(){
  else for(const b of G.bo)if(b.t<=0&&b.pil&&!PILHD.has(b)&&!(b.own&&HD[b.own]&&!S.classic&&ga(HD[b.own],'pillar')&&act(b.T).atk&&act(b.T).atk.pillar)){const x=Math.round(b.x/2),h=Math.min(GYL,(-b.t+1)*30),w=b.t>-8?9:6;lc.globalAlpha=.6;lc.fillStyle=b.col;lc.fillRect(x-w-3,GYL-h,2*w+7,h);lc.globalAlpha=1;lc.fillRect(x-w,GYL-h,2*w+1,h);lc.fillStyle='#fff';lc.fillRect(x-(w>>1),GYL-h,w+1,h)}else if(b.t<=0){let x=Math.round(b.x/2);lc.fillStyle=b.col;for(let y=0;y<GYL;y+=6){const nx=Math.round(b.x/2+(Math.random()-.5)*16);const n=Math.max(1,Math.abs(nx-x));for(let i=0;i<=6;i++)lc.fillRect(Math.round(x+(nx-x)*i/6)-1,y+i,3,1);x=nx}}
  for(const p of G.pt){const x=Math.round(p.x/2),y=Math.round(p.y/2);if(p.ring){const r=(14-p.l)*2+3;lc.globalAlpha=p.l/14;lc.fillStyle=p.col;for(let an=0;an<6.28;an+=1/r)lc.fillRect(Math.round(x+Math.cos(an)*r),Math.round(y+Math.sin(an)*r*.8),1,1);lc.globalAlpha=1}else if(p.fl)star(x,y,Math.max(1,Math.round(p.r/2*p.l/7)),p.col);else{lc.fillStyle=p.col;const z=p.r>3.2?2:1;lc.fillRect(x,y,z,z)}}
  if(G.fl>0){lc.fillStyle=`rgba(255,255,255,${G.fl*.07})`;lc.fillRect(sh-10,-10,LW+20,LH+20)}
+ if(G.train&&S.tr.boxes)drawTrainingBoxes();
  lc.restore();
  hudLow();
  if(G.cine){const f=G.cine.f;lc.fillStyle='rgba(8,3,16,.62)';lc.fillRect(0,0,LW,LH);lc.fillStyle=f.d.suc;lc.fillRect(0,100,LW,40);lc.fillStyle='#12091a';for(let x=0;x<LW;x+=8)lc.fillRect(x+((G.cine.t*2)%8),100,3,2),lc.fillRect(x+((G.cine.t*2)%8),138,3,2);const hf=hdFrame(f);if(hf)blitHD(hf,f.x-G.cam,f.y,f.face);else blit(spr(f.d,mkPose({tm:f.tm,lean:6,fh:[52,-98],bh:[46,-92]})),f.x-G.cam,f.y,f.face)}
@@ -911,10 +948,11 @@ function showTitle(){if(NET.room)netLeave(true);NET.msg='';S.mode='1p';G=null;se
 }
 const DMN={stand:'De pie',crouch:'Agachado',jump:'Salta',block:'Bloquea todo',cpu:'CPU'},DMK=Object.keys(DMN);
 function trBar(){trb.hidden=S.mode!=='train';if(trb.hidden)return;const t=S.tr;
- trb.innerHTML=`<button id="tdm">Muñeco: ${DMN[t.dummy]}</button><button id="tme" aria-pressed="${!!t.meter}">Barra infinita: ${t.meter?'sí':'no'}</button><button id="tcd" aria-pressed="${!!t.cd}">Asistencias sin recarga: ${t.cd?'sí':'no'}</button><button id="trs">Reiniciar posición</button>`;
+ trb.innerHTML=`<button id="tdm">Muñeco: ${DMN[t.dummy]}</button><button id="tme" aria-pressed="${!!t.meter}">Barra infinita: ${t.meter?'sí':'no'}</button><button id="tcd" aria-pressed="${!!t.cd}">Asistencias sin recarga: ${t.cd?'sí':'no'}</button><button id="tbox" aria-pressed="${!!t.boxes}">Cajas: ${t.boxes?'rojo golpe · celeste cuerpo · amarillo invulnerable':'no'}</button><button id="trs">Reiniciar posición</button>`;
  trb.querySelector('#tdm').onclick=()=>{t.dummy=DMK[(DMK.indexOf(t.dummy)+1)%DMK.length];trBar()};
  trb.querySelector('#tme').onclick=()=>{t.meter=t.meter?0:1;trBar()};
  trb.querySelector('#tcd').onclick=()=>{t.cd=t.cd?0:1;trBar()};
+ trb.querySelector('#tbox').onclick=()=>{t.boxes=!t.boxes;trBar()};
  trb.querySelector('#trs').onclick=()=>{if(G)trainReset()};
  trb.querySelectorAll('button').forEach(b=>b.addEventListener('mouseup',()=>b.blur()))}
 function randTeam(k){const ids=[...R.keys()];for(let i=ids.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[ids[i],ids[j]]=[ids[j],ids[i]]}return ids.slice(0,k||3)}
@@ -1013,7 +1051,7 @@ function peerRoomApi(){
    onPeers(f,l){cb=f;lost=l;setTimeout(emit,0)},
    leave(){dead=true;try{peer.destroy()}catch(e){}return Promise.resolve()}}}}}
 const IN_CLAUDE=!!(window.claude&&typeof claude.use==='function');
-const NK=['left','right','up','down','l','h','s','su','a1','a2','dash','ta'],NETV='cm-net-5';
+const NK=['left','right','up','down','l','h','s','su','a1','a2','dash','ta'],NETV='cm-net-6';
 const NET={rm:null,room:null,code:'',side:0,me:'',opp:null,oppP:null,st:'off',gid:0,g:null,rtt:0,oppTs:0,lastEts:0,name:'',cur:[{},{}],uiKey:'',msg:'',busy:false,t0:0};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let RMP=null;
