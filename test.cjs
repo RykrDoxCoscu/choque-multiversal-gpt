@@ -243,3 +243,59 @@ function respuesta(){
 }
 assert.deepEqual(respuesta(),respuesta());
 console.log('Guardia aérea al cruzar, contraataque y repetición determinista OK')
+
+// Derribos mediante barrida real. La espera no alarga la protección tras levantarse.
+function barrida(id,lado,espera,dir){
+ const par=pelea('2p',id),f=par[lado];par[0].x=685;par[1].x=755;
+ paso(...(lado?['KeyS','KeyG']:['ArrowDown','KeyK']));
+ for(let i=0;i<60&&f.st!=='down';i++)paso();
+ assert.equal(f.st,'down');
+ const abajo=lado?'ArrowDown':'KeyS',izq=lado?'ArrowLeft':'KeyA',der=lado?'ArrowRight':'KeyD';
+ let n=0,x;
+ while(f.st==='down'&&n<50){
+  if(f.t===16)x=f.x;
+  const teclas=dir?[dir<0?izq:der]:[];
+  if(f.waited<espera)teclas.push(abajo);
+  paso(...teclas);n++;
+ }
+ assert.equal(f.st,'idle');assert.equal(n,27+Math.min(10,espera));
+ assert.equal(f.waited,Math.min(10,espera));assert.equal(f.inv,7);
+ if(dir)assert.ok((f.x-x)*dir>0);else assert.equal(f.x,x);
+ avanzar(7);assert.equal(f.inv,0);
+}
+for(let id=0;id<c.R.length;id++)for(const lado of [0,1]){
+ for(const espera of [0,4,99])for(const dir of [-1,0,1])barrida(id,lado,espera,dir);
+}
+console.log('108 levantamientos tras barrida OK')
+function prepararAire(f){
+ Object.assign(f,{st:'hit',ground:false,stun:3,jug:2,launched:true,y:250,vy:1,vx:0,dj:0,adash:0});
+}
+for(let id=0;id<c.R.length;id++)for(const lado of [0,1]){
+ for(const [tecla,vx,vy] of [['Left',-5,-4],['Right',5,-4],['Up',0,-8],['Down',0,5],['',0,-4]]){
+  const f=pelea('2p',id)[lado];prepararAire(f);
+  const k=tecla?[lado?'Arrow'+tecla:({Left:'KeyA',Right:'KeyD',Up:'KeyW',Down:'KeyS'})[tecla]]:[];
+  paso(...k);paso(...k);assert.equal(f.st,'hit');assert.equal(f.inv,0);
+  paso(...k);assert.equal(f.st,'idle');assert.equal(f.vx,vx);assert.equal(f.vy,vy);
+  assert.equal(f.dj,0);assert.equal(f.adash,0);assert.equal(f.inv,20);
+ }
+}
+console.log('60 recuperaciones aéreas sin adelantar el fin del aturdimiento OK')
+for(const [vy,teclas,rapida] of [[2,[],true],[-5,[],false],[2,['KeyA'],false],[2,['KeyF'],false],[2,['KeyH'],false]]){
+ const [f]=pelea();Object.assign(f,{ground:false,y:230,vy});
+ paso('KeyS',...teclas);assert.equal(f.vy>10,rapida);
+}
+{
+ const [f,rival]=pelea('train');rival.x=500;Object.assign(f,{st:'down',waited:0,t:17,inv:24,x:30});
+ paso('KeyS');assert.equal(f.waited,1);paso('KeyA');paso('KeyA');assert.equal(f.x,30);
+ c.trainReset();assert.equal(f.waited,0);assert.equal(f.inv,0);assert.equal(f.st,'idle');
+}
+function repetirDerribo(){
+ const [a,b]=pelea('online');a.x=685;b.x=755;const serie=[];
+ for(let i=0;i<100;i++){
+  c.NET.cur=[{down:i===0,h:i===0},{right:i>=20,down:i>=20}];
+  c.update();serie.push(c.hashG());
+ }
+ assert.equal(b.waited,10);assert.equal(b.st,'idle');return serie;
+}
+assert.deepEqual(repetirDerribo(),repetirDerribo());
+console.log('Caída rápida, esquina, reinicio y repetición de derribo en simulación de red OK')
