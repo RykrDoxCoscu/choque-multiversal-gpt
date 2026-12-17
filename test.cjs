@@ -183,3 +183,63 @@ for(const motivo of ['bloqueo','sin salto','ya usado']){
  const a=f.atk;avanzar(c.G.stop);paso('KeyW');assert.equal(f.atk,a);
 }
 console.log('Pausa de impacto y restricciones del salto de combo OK')
+
+// Rechazo con entradas reales, en ambos sentidos y sin depender del dibujo.
+for(const lado of [0,1])for(const aire of [false,true])for(const id of c.R.keys()){
+ const par=pelea('2p',id),def=par[lado],at=par[1-lado],hp=def.hp;
+ par[0].x=685;par[1].x=755;
+ if(aire)for(const m of par)Object.assign(m,{ground:false,y:300,vy:0});
+ paso(lado?'KeyF':'KeyJ');avanzar(2);
+ paso(...(lado?['ArrowDown','KeyM']:['KeyS','KeyV']));avanzar(2);
+ assert.equal(def.hp,hp);assert.equal(at.recoil,10);assert.equal(at.atk,null);
+ assert.equal(c.G.T[1-lado].combo,0);assert.equal(c.G.T[lado].meter,0);
+ avanzar(c.G.stop+2);assert.equal(def.reflect,0);assert.ok(at.recoil>0);
+}
+for(const t of [1,5,6,19,20]){
+ const [f,o]=pelea(),[T,O]=c.G.T;
+ paso('ArrowDown','KeyM');avanzar(t-1);
+ assert.equal(o.reflect,20-t);
+ const r=c.applyHit(T,O,50,{dir:1,direct:true});
+ assert.equal(r,t<=5?'reflect':'hit');if(t>5)assert.equal(o.reflect,0);
+}
+{
+ const [f,o]=pelea();f.x=690;o.x=750;
+ paso('KeyF','KeyG','ArrowDown','KeyM');avanzar(2);
+ assert.ok(c.G.grab);assert.equal(o.reflect,0);
+}
+for(const op of [{sup:true,direct:true,dir:1},{unb:true,direct:true,dir:1},{direct:true,dir:-1}]){
+ pelea();paso('ArrowDown','KeyM');
+ assert.equal(c.applyHit(...c.G.T,30,op),'hit');
+}
+{
+ const [f,o]=pelea();f.x=600;o.x=800;const hp=o.hp;
+ c.G.pr.push({T:c.G.T[0],side:0,x:792,y:370,vx:8,vy:0,r:8,life:30,stun:12,dmg:60,frz:20});
+ paso('ArrowDown','KeyM');assert.equal(o.hp,hp);assert.equal(c.G.pr.length,0);
+ assert.equal(o.frz,0);assert.ok(!f.recoil);assert.equal(o.reflect,2);
+}
+{
+ const [f,o]=pelea();Object.assign(o,{ground:false,y:300});
+ paso('ArrowRight');assert.equal(c.applyHit(...c.G.T,50,{dir:1,over:true}),'block');
+ paso('ArrowDown','KeyM');avanzar(c.G.stop+1);assert.ok(!o.reflect);
+}
+{
+ const [f]=pelea('train');paso('KeyS','KeyA','KeyV');assert.equal(f.st,'dash');assert.ok(f.vx<0);
+ c.trainReset();paso();paso('KeyS','KeyV');assert.equal(f.reflect,19);
+ c.trainReset();assert.equal(f.reflect,0);assert.equal(f.recoil,0);
+}
+console.log('Rechazo terrestre y aéreo, ventanas, agarres, proyectiles, guardia y reinicio OK')
+{
+ const [f,o]=pelea();Object.assign(o,{x:620,ground:false,y:300,face:-1});f.x=780;
+ paso('ArrowLeft');assert.equal(o.face,1);assert.equal(c.applyHit(...c.G.T,50,{dir:-1}),'block');
+}
+function respuesta(){
+ const [f,o]=pelea('online');f.x=690;o.x=750;const hp=f.hp,serie=[];
+ function cuadro(p={},q={}){c.NET.cur=[p,q];c.update();serie.push(c.hashG())}
+ cuadro({l:true});cuadro();cuadro();cuadro({},{down:true,dash:true});cuadro();cuadro();
+ assert.equal(f.recoil,10);while(c.G.stop)cuadro();
+ cuadro({},{l:true});for(let i=0;i<5;i++)cuadro();
+ assert.ok(f.hp<hp);assert.equal(f.st,'hit');assert.equal(f.recoil,0);
+ return serie;
+}
+assert.deepEqual(respuesta(),respuesta());
+console.log('Guardia aérea al cruzar, contraataque y repetición determinista OK')
